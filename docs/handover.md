@@ -228,7 +228,7 @@ Until every step is complete, DigitalFlow retains working access. This reflects 
 4. **Drafting prompt and intake questions** are first drafts. The 57 intake questions were written to cover every numbered question on the form, and their wording would benefit from review by the same expert. The drafting prompt enforces the guardrail against ethics determinations and should be read by a person who knows what a Board will not accept.
 5. **Gap analysis** is rule-based. A model-assisted pass would identify more omissions.
 6. **Email is sent from a Gmail account.** This is suitable for a test group and unsuitable for a cohort, because the account is limited to roughly 500 messages a day. A domain controlled by the recipients, with SPF and DKIM records, is the replacement.
-7. **Residency.** Canadian residency was agreed to apply to participant data. The application runs in the hosting provider's default region while the database is in Montreal. The commitment holds because no participant data is stored anywhere in the system. If a later phase stores participant data, this decision must be reopened beforehand.
+7. **Residency.** Since 11 December 2026 the application's server functions run in the hosting provider's Montréal region (`yul1`, set in `vercel.json`), alongside the database, which is also in Montréal. Two things still leave Canada: requests to the Anthropic model, which is why the redaction check exists, and static files served from the hosting provider's delivery network. No participant data is stored anywhere in the system. If a later phase stores participant data, residency must be reviewed beforehand.
 
 ## 8. Technical reference
 
@@ -290,8 +290,8 @@ Sign-in uses an email address and a password, on four screens: sign in, create a
 | Database and authentication | Supabase (Postgres with pgvector), region `ca-central-1` |
 | Model | Anthropic, `claude-opus-5`, set in `lib/env.ts` and overridable by `ANTHROPIC_MODEL` |
 | Export | `docx` |
-| Hosting | Vercel |
-| Tests | Vitest, 392 passing |
+| Hosting | Vercel, function region `yul1` (Montréal) |
+| Tests | Vitest, 405 passing |
 
 The data layer sits behind an interface, `DataStore` (`lib/data/types.ts`), with an in-memory implementation used when no database is configured and a Supabase implementation. Both are held to the same behaviour, which is what makes the ownership rules testable.
 

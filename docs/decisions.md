@@ -24,6 +24,12 @@ function execution to a Canadian region, so the application runs in Vercel's
 default region while its database sits in Montreal. That is a deliberate choice
 and not an oversight.
 
+**Changed 11 December 2026.** `vercel.json` now sets the function region to
+`yul1` (Montréal), so server functions run in Canada beside the database. The
+scoping above is left as written because it records what was agreed at the time;
+it no longer describes where the application runs. Requests to the Anthropic
+model still leave Canada, as the paragraph before it says.
+
 The commitment still holds, because of how the system is built rather than where
 it runs. There is no participant data anywhere in it: the schema has no
 participant table and no field for a participant's name, contact details or
