@@ -27,8 +27,9 @@ export function ParticipantDisclosure({
       </p>
       <p className="mt-1 text-xs leading-relaxed text-muted">
         This is not part of the application. Participants have to be told that an AI-assisted system
-        was involved in preparing what they are being asked to agree to, and this is the wording for
-        that. It is also included at the end of the downloaded document.
+        was involved in preparing the application for this study, and this is the wording for that.
+        This tool does not write your consent form. It is also included at the end of the downloaded
+        document.
       </p>
 
       <div className="mt-3 rounded-md border border-line bg-surface p-4">

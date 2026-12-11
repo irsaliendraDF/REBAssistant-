@@ -30,10 +30,10 @@ The tool does not review research, approve or exempt it, or submit anything to D
 
 Each answer is printed under the form's own number (2.3.1, 2.3.2 and so on), so that content is transferred to the form question by question. Four conventions apply:
 
-- **"Complete on the form."** Section 1 and question 2.11 are completed on the form by the research team. The tool never asks for people's details, and 2.11 is completed from the researcher's saved details.
+- **"Complete on the form."** Section 1 and question 2.11 are completed on the form by the research team. The tool does not print the research team's details into the document, and 2.11 is completed from the researcher's saved details.
 - **"No answer captured yet."** The tool asks the question and the researcher has not answered it. A question that applies only to some studies, such as a consent exception or the use of deception, is introduced by a yes or no question, and its follow-up is asked only when the answer is yes. A yes or no question answered no prints as a ticked box, which is how the form's own "Not applicable" box is answered. Where one form number holds answers to several of the tool's questions, any that remain unanswered are listed beneath the answers.
 - **"Not drafted by this tool. Prepare it directly."** Section 2.13, research involving Indigenous peoples, is routed to a person and is never written by the tool.
-- **Section 1** (names, Banner numbers, telephone numbers, supervisor) is printed as labelled blanks. The tool is designed never to ask for personal details.
+- **Section 1** (names, Banner numbers, telephone numbers, supervisor) is printed as labelled blanks. The researcher's own name, Banner number, department and telephone number are saved on the profile page and are not printed into the document. The tool never asks for a participant's details.
 
 ## 4. Operation and troubleshooting
 
@@ -223,7 +223,7 @@ Until every step is complete, DigitalFlow retains working access. This reflects 
 
 1. **Database plan.** The Supabase project pauses itself when idle and has interrupted service twice. The usage pattern of the tool, intensive use for a week followed by months of inactivity, is the least suited to this behaviour. A paid plan is recommended before researchers rely on the tool.
 2. **Repository ownership and visibility.** The project repository is public, and the recipients are added as its owners in step 5 of Section 6. Production deploys from the DigitalFlow repository, which DigitalFlow keeps in step with the project repository, so a change must be pushed to both to reach production and remain in the project repository.
-3. **Disclosure wording** in `lib/disclosure/text.ts` was settled on 31 October 2026 and carries version `v1-2026-10`. It has not been read by a research ethics expert, and a read by one before the tool is relied on is recommended. The wording avoids statements the tool cannot verify, such as that the research team reviewed the text.
+3. **Disclosure wording** in `lib/disclosure/text.ts` was settled on 31 October 2026. The paragraph for the participant consent form was corrected on 11 December 2026, and the wording now carries version `v2-2026-12`. It has not been read by a research ethics expert, and a read by one before the tool is relied on is recommended. The wording avoids statements the tool cannot verify, such as that the research team reviewed the text.
 4. **Drafting prompt and intake questions** are first drafts. The 57 intake questions were written to cover every numbered question on the form, and their wording would benefit from review by the same expert. The drafting prompt enforces the guardrail against ethics determinations and should be read by a person who knows what a Board will not accept.
 5. **Gap analysis** is rule-based. A model-assisted pass would identify more omissions.
 6. **Email is sent from a Gmail account.** This is suitable for a test group and unsuitable for a cohort, because the account is limited to roughly 500 messages a day. A domain controlled by the recipients, with SPF and DKIM records, is the replacement.

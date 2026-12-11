@@ -455,9 +455,10 @@ function buildParts(
 }
 
 /**
- * Section 1 holds names, Banner numbers, phone numbers and attestations. The tool
- * is built never to ask for people's details, so only the title and the Board the
- * researcher preferred are filled; the rest print as labelled blanks.
+ * Section 1 holds names, Banner numbers, phone numbers and attestations. The
+ * researcher's own details are kept on their profile and are not printed here, so
+ * only the title and the Board the researcher preferred are filled; the rest
+ * print as labelled blanks.
  */
 function administrativeParts(context: PartsContext): DraftPart[] {
   const boardQuestion = allQuestions().find((question) => question.key === 'triage.board')

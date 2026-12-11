@@ -6,14 +6,21 @@
  *
  *   (a) The app's own terms. The researcher consents to how the tool uses their
  *       inputs.
- *   (b) The participant consent forms the tool generates. Participants are told
- *       an AI-assisted system helped prepare what they are asked to agree to.
+ *   (b) The consent form the research team writes. The tool drafts no consent
+ *       form; it hands the researcher a paragraph to carry into their own, so
+ *       participants are told an AI-assisted system helped prepare the
+ *       application behind the study.
  *   (c) The application itself. The Board is told it was prepared with AI
  *       assistance.
  *
  * Wording settled on 2026-10-31, replacing the placeholder text of August. Irene
  * Saliendra reviewed and approved it. It has not been read by a research ethics
  * expert, which `docs/handover.md` records as an open item.
+ *
+ * Surface (b) was revised on 2026-12-11 (version v2-2026-12). The October text
+ * said an AI system helped draft "this consent form" and that the team "reviewed
+ * and edited the text". The tool drafts no consent form and cannot observe a
+ * review, so both statements were removed.
  *
  * What is written here is limited to what the tool can know. It does not say
  * that anyone reviewed the text, because the tool cannot observe a review, and it
@@ -31,7 +38,7 @@
  * are append-only and record which version each researcher agreed to.
  */
 
-export const DISCLOSURE_VERSION = 'v1-2026-10'
+export const DISCLOSURE_VERSION = 'v2-2026-12'
 
 /** Surface (a). Shown in the app, before the researcher's inputs are used. */
 export const APP_TERMS_DISCLOSURE = `
@@ -48,15 +55,17 @@ What this means:
 `.trim()
 
 /**
- * Surface (b). Inserted into generated participant consent forms.
+ * Surface (b). A paragraph the researcher carries into the consent form they
+ * write themselves. The tool drafts no consent form.
  *
- * The first paragraph says the research team reviewed and edited the text. The
- * team must confirm that is true before the form is used, and the tool cannot.
+ * Limited to what the tool can know: it helped with the application, it is
+ * designed not to receive participant information, and the team was told not to
+ * enter any. It does not say anyone reviewed anything.
  */
 export const PARTICIPANT_CONSENT_DISCLOSURE = `
-How this document was prepared: an artificial intelligence system helped the research team draft parts of this consent form and of the research ethics application behind it. The research team reviewed and edited the text and is responsible for its content.
+How this study was prepared: an artificial intelligence system helped the research team draft parts of the research ethics application for this study. The research team wrote this consent form and is responsible for its content and for the application.
 
-The AI system was given a description of the study. It was not given information about you. Participants' names, contact details and other identifying information are not entered into it, and it is not used to make any decision about you.
+The AI system was given a description of the study. It is designed not to receive information about you, and the research team was instructed not to enter participants' names, contact details or other identifying information. It is not used to make any decision about you.
 `.trim()
 
 export interface DisclosureFacts {

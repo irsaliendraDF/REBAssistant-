@@ -13,9 +13,9 @@
  * every answer is copied across by hand and sorted on the way. Printing each
  * answer under the form's own question number makes that copy one to one.
  *
- * Section 1 is not here. It holds names, Banner numbers and phone numbers, which
- * the tool is built never to ask for, so the document prints it as labelled
- * blanks.
+ * Section 1 is not here. It holds names, Banner numbers and phone numbers. The
+ * researcher's own are kept on their profile and are not printed, so the
+ * document prints Section 1 as labelled blanks.
  */
 
 export interface FormQuestion {
