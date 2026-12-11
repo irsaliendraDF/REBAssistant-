@@ -209,6 +209,19 @@ const store: DataStore = {
     return (count ?? 0) > 0
   },
 
+  async consentGranted(projectId, kind) {
+    const supabase = await requireClient()
+    const { count, error } = await supabase
+      .from('consent_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('project_id', projectId)
+      .eq('kind', kind)
+      .eq('granted', true)
+
+    if (error) throw new Error(`Could not check the consent record: ${error.message}`)
+    return (count ?? 0) > 0
+  },
+
   async hasUserConsent(userId, kind) {
     const supabase = await requireClient()
     const { count, error } = await supabase

@@ -118,6 +118,15 @@ export function GapAnalysisStep({
                   {finding.tcps2Reference ? (
                     <p className="mt-2 text-xs text-muted">{finding.tcps2Reference}</p>
                   ) : null}
+
+                  {finding.principles.length > 0 ? (
+                    <p className="mt-1 text-xs text-muted">
+                      {finding.principles.length === 1
+                        ? 'TCPS 2 core principle: '
+                        : 'TCPS 2 core principles: '}
+                      {finding.principles.join(', ')}
+                    </p>
+                  ) : null}
                 </li>
               ))}
             </ul>

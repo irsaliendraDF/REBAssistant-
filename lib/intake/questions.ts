@@ -114,6 +114,30 @@ export const TRIAGE_QUESTIONS: Question[] = [
     ],
   },
   {
+    key: 'triage.activity_type',
+    label: 'Is this work research, or is it program evaluation or quality improvement?',
+    help: 'Research sets out to answer a question and add to what is known. Program evaluation and quality improvement look at how a specific program or service is doing, in order to manage or improve it. If you are not sure, say so: Dalhousie Research Ethics can tell you, and this tool will not decide it for you.',
+    type: 'choice',
+    required: true,
+    options: [
+      { value: 'research', label: 'Research' },
+      { value: 'evaluation', label: 'Program evaluation or quality improvement' },
+      { value: 'unsure', label: 'I am not sure' },
+    ],
+  },
+  {
+    key: 'triage.risk_level',
+    label: 'How would you describe the risk to the people taking part?',
+    help: 'TCPS 2 defines minimal risk research as research in which the probability and magnitude of possible harms implied by participation is no greater than those encountered by participants in those aspects of their everyday life that relate to the research. This is your own first description. Research Ethics decides how a submission is reviewed.',
+    type: 'choice',
+    required: true,
+    options: [
+      { value: 'minimal', label: 'Minimal risk' },
+      { value: 'above_minimal', label: 'More than minimal risk' },
+      { value: 'unsure', label: 'I am not sure' },
+    ],
+  },
+  {
     key: TRIAGE_INDIGENOUS_KEY,
     label:
       'Does this research involve First Nations, Inuit or Métis Peoples, or take place in or with an Indigenous community?',

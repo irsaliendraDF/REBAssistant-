@@ -11,6 +11,7 @@ import {
 
 import { PARTICIPANT_CONSENT_DISCLOSURE } from '@/lib/disclosure/text'
 import type { CompanionDocument } from '@/lib/documents/companions'
+import type { SubmissionReminder } from '@/lib/reminders/submission'
 
 import type { DraftPackage, DraftPart, DraftSection } from './assemble'
 
@@ -129,6 +130,7 @@ export async function renderDocx(draft: DraftPackage): Promise<Buffer> {
   // document is what the researcher works from once they have closed the tool,
   // and the consent form and the instrument get written at a desk, not here.
   children.push(...companionParagraphs(draft.companionDocuments))
+  children.push(...reminderParagraphs(draft.reminders))
 
   const document = new Document({
     creator: 'Research Ethics Board Assistant',
@@ -225,6 +227,14 @@ function partParagraphs(part: DraftPart, sectionNumber: string): Paragraph[] {
         paragraphs.push(new Paragraph({ text: line }))
       }
     }
+  }
+
+  if (part.note) {
+    paragraphs.push(
+      new Paragraph({
+        children: [new TextRun({ text: part.note, italics: true, size: 18 })],
+      }),
+    )
   }
 
   if (part.missing && part.missing.length > 0) {
@@ -457,6 +467,51 @@ function companionParagraphs(documents: CompanionDocument[]): Paragraph[] {
       ],
     }),
   )
+
+  return paragraphs
+}
+
+/**
+ * The steps around the application: registration, the supervisor, deadlines and
+ * the form version. Not part of the application, and labelled as such.
+ */
+function reminderParagraphs(reminders: SubmissionReminder[]): Paragraph[] {
+  if (reminders.length === 0) return []
+
+  const paragraphs: Paragraph[] = [
+    paragraphSpacer(),
+    new Paragraph({ text: 'Before You Submit', heading: HeadingLevel.HEADING_1 }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text:
+            'This is not part of the application. These are reminders drawn from the Dalhousie ' +
+            'form, its instructions and the Research Ethics web page. Research Ethics is the ' +
+            'authority on what a given submission needs.',
+          italics: true,
+        }),
+      ],
+    }),
+  ]
+
+  for (const reminder of reminders) {
+    paragraphs.push(
+      new Paragraph({
+        spacing: { before: 200 },
+        children: [new TextRun({ text: reminder.title, bold: true })],
+      }),
+      new Paragraph({ text: reminder.body }),
+    )
+    if (reminder.link) {
+      paragraphs.push(
+        new Paragraph({
+          children: [
+            new TextRun({ text: `${reminder.link.label}: ${reminder.link.href}`, size: 18 }),
+          ],
+        }),
+      )
+    }
+  }
 
   return paragraphs
 }

@@ -21,6 +21,9 @@ export async function saveProfile(formData: FormData) {
     ;(input as Record<string, string | null>)[String(field.key)] = trimmed.length > 0 ? trimmed : null
   }
 
+  // An unticked box is absent from the form data, so absence means no.
+  input.romeoRegistered = formData.get('romeoRegistered') === 'on'
+
   // The address they sign in with, kept in step so the team section of the form
   // does not disagree with the account.
   input.email = session.email || null

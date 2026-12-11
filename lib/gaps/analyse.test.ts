@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AnswerMap, Project } from '@/lib/data/types'
+import type { AnswerMap, Profile, Project } from '@/lib/data/types'
 
 import { analyseGaps, countBySeverity } from './analyse'
 
@@ -201,6 +201,60 @@ describe('guardrail 6: observations, never determinations', () => {
     for (const finding of findings) {
       expect(finding.aiGenerated).toBe(false)
       expect(finding.modelVersion).toBeNull()
+    }
+  })
+})
+
+describe('the opening questions and the saved details', () => {
+  const profile = (status: string | null): Profile => ({
+    id: 'u1',
+    fullName: 'Sample Researcher',
+    email: null,
+    role: null,
+    department: null,
+    institution: 'Dalhousie University',
+    coreCertificateStatus: status,
+    coreCertificateDate: null,
+    phone: null,
+    bannerNumber: null,
+    romeoRegistered: false,
+    affiliation: null,
+    updatedAt: NOW,
+  })
+
+  it('raises an incomplete CORE tutorial only when the saved details are in use', () => {
+    const about = (findings: { finding: string }[]) =>
+      findings.filter((finding) => finding.finding.includes('CORE')).length
+
+    expect(about(analyseGaps(project(), COMPLETE))).toBe(0)
+    expect(about(analyseGaps(project(), COMPLETE, profile('Completed')))).toBe(0)
+    expect(about(analyseGaps(project(), COMPLETE, profile('In progress')))).toBe(1)
+    expect(about(analyseGaps(project(), COMPLETE, profile(null)))).toBe(1)
+  })
+
+  it('points program evaluation at Research Ethics without deciding anything', () => {
+    const findings = analyseGaps(project(), { ...COMPLETE, 'triage.activity_type': 'evaluation' })
+    const finding = findings.find((candidate) => candidate.finding.includes('program evaluation'))
+    expect(finding?.finding).toContain('ethics@dal.ca')
+    expect(finding?.finding).not.toMatch(
+      /\b(approved|approval|compliant|exempt|adequate|sufficient|does not need|not required)\b/i,
+    )
+    expect(analyseGaps(project(), { ...COMPLETE, 'triage.activity_type': 'research' })).toHaveLength(
+      analyseGaps(project(), COMPLETE).length,
+    )
+  })
+
+  it('names a TCPS 2 core principle on the findings that touch one', () => {
+    const findings = analyseGaps(project(), {
+      ...COMPLETE,
+      'intake.2_3.dependence': 'yes',
+      'intake.2_9.risks': 'None',
+    })
+    const principles = new Set(findings.flatMap((finding) => finding.principles))
+    expect(principles.has('Respect for Persons')).toBe(true)
+    expect(principles.has('Concern for Welfare')).toBe(true)
+    for (const finding of findings) {
+      if (finding.severity !== 'worth_reviewing') expect(finding.principles).toEqual([])
     }
   })
 })

@@ -30,10 +30,11 @@ The tool does not review research, approve or exempt it, or submit anything to D
 
 Each answer is printed under the form's own number (2.3.1, 2.3.2 and so on), so that content is transferred to the form question by question. Four conventions apply:
 
-- **"Complete on the form."** Section 1 and question 2.11 are completed on the form by the research team. The tool does not print the research team's details into the document, and 2.11 is completed from the researcher's saved details.
+- **"Complete on the form."** Question 2.11 and the parts of Section 1 that concern other people (co-investigators, a contact person, the supervisor, other reviews and funding) are completed on the form by the research team.
 - **"No answer captured yet."** The tool asks the question and the researcher has not answered it. A question that applies only to some studies, such as a consent exception or the use of deception, is introduced by a yes or no question, and its follow-up is asked only when the answer is yes. A yes or no question answered no prints as a ticked box, which is how the form's own "Not applicable" box is answered. Where one form number holds answers to several of the tool's questions, any that remain unanswered are listed beneath the answers.
 - **"Not drafted by this tool. Prepare it directly."** Section 2.13, research involving Indigenous peoples, is routed to a person and is never written by the tool.
-- **Section 1** (names, Banner numbers, telephone numbers, supervisor) is printed as labelled blanks. The researcher's own name, Banner number, department and telephone number are saved on the profile page and are not printed into the document. The tool never asks for a participant's details.
+- **Section 1.** The project title and the preferred Board are always printed. Where the researcher agreed to carry saved details into the application, the researcher's own name, department, Banner number, email address, telephone number, affiliation and ROMEO registration are printed under 1.1, and the status of the TCPS 2 CORE tutorial under 1.5. A researcher who declined is given labelled blanks. The tool does not tick an attestation box, and it never asks for the details of a participant or of another member of the team.
+- **"Before You Submit."** The document closes with reminders that are not part of the application: the form version the tool follows (April 2025) and the date it was loaded, ROMEO registration, submission deadlines and the absence of reviews in August, and the supervisor's review and copy. The reminders are taken from the Dalhousie form, its instructions and the Research Ethics web page. Deadline dates are not printed, because Dalhousie publishes a new list each year; the reminder links to the page that holds them.
 
 ## 4. Operation and troubleshooting
 
@@ -254,11 +255,11 @@ Guardrail 1 redacts email addresses, telephone numbers, postal codes and street 
 triage → intake → method check → draft → gap analysis → complete
 ```
 
-- **Triage** establishes the shape of the study and sets the routing flags. The answer "I am not sure" to the Indigenous and community-engaged questions counts as yes, because routing a study to a person unnecessarily costs a conversation, and failing to route it costs considerably more.
+- **Triage** establishes the shape of the study and sets the routing flags. Since 11 December 2026 it also asks whether the work is research or program evaluation, and how the researcher describes the risk to participants. Neither answer produces a decision. An answer other than "research", or other than "minimal risk", produces advice and a pointer to Dalhousie Research Ethics (ethics@dal.ca). The answer "I am not sure" to the Indigenous and community-engaged questions counts as yes, because routing a study to a person unnecessarily costs a conversation, and failing to route it costs considerably more.
 - **Intake** asks the substantive questions. Each question declares the form section it feeds.
 - **Method check** states back the methodology as the tool understood it. The researcher confirms, alters or rejects it, and a rejection returns the project to intake.
 - **Draft** produces the application section by section, by one button per section.
-- **Gap analysis** reports what is missing or thin, citing TCPS 2 at chapter level only.
+- **Gap analysis** reports what is missing or thin, citing TCPS 2 at chapter level only. Each finding that touches one of the three core principles of TCPS 2 (Respect for Persons, Concern for Welfare, Justice) names it. That mapping is a first draft written by DigitalFlow and has not been reviewed by a research ethics specialist. Where saved details are in use and do not show the TCPS 2 CORE tutorial as completed, a finding says so.
 - **Complete** offers the Word document.
 
 Nothing in this sequence advances automatically.

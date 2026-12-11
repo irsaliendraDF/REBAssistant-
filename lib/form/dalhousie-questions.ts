@@ -14,8 +14,8 @@
  * answer under the form's own question number makes that copy one to one.
  *
  * Section 1 is not here. It holds names, Banner numbers and phone numbers. The
- * researcher's own are kept on their profile and are not printed, so the
- * document prints Section 1 as labelled blanks.
+ * researcher's own are kept on their profile and print there only where they agreed; the
+ * rest of Section 1 prints as labelled blanks. See `administrativeParts`.
  */
 
 export interface FormQuestion {
@@ -102,6 +102,9 @@ export const QUESTION_TO_FORM: Record<string, string[] | null> = {
   'triage.plain_summary': ['2.1.1'],
   'triage.board': null, // Printed in Section 1.
   'triage.data_source': null,
+  // Not form questions. They feed the reminders and the findings, not a section.
+  'triage.activity_type': null,
+  'triage.risk_level': null,
   'triage.indigenous_research': null,
   'triage.community_engaged': null,
 

@@ -30,7 +30,12 @@ export async function GET(request: Request, ctx: RouteContext<'/project/[id]/exp
   // it has to carry the drafted sections and the disclosure built from them. An
   // export that skipped the drafts would state that nothing was AI-generated.
   const drafts = await store.listDrafts(id)
-  const draft = assembleDraft({ project, answers, drafts })
+  // Guardrail 7. The researcher's saved details go into the document only where
+  // they said yes, for this project, to carrying them over.
+  const profile = (await store.consentGranted(id, 'tombstone_reuse'))
+    ? await store.getProfile(session.userId)
+    : null
+  const draft = assembleDraft({ project, answers, drafts, profile })
   const file = await renderDocx(draft)
 
   return new Response(new Uint8Array(file), {

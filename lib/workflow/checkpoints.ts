@@ -1,6 +1,13 @@
-import type { AnswerMap, Draft, MethodInterpretation, Project } from '@/lib/data/types'
+import type {
+  AnswerMap,
+  Draft,
+  MethodInterpretation,
+  Profile,
+  Project,
+} from '@/lib/data/types'
 import { countWords, wordLimitFor } from '@/lib/form/dalhousie-sections'
 import { analyseGaps, countBySeverity } from '@/lib/gaps/analyse'
+import { triageReadings } from '@/lib/reminders/submission'
 import {
   TRIAGE_QUESTIONS,
   allQuestions,
@@ -149,6 +156,8 @@ export interface CheckpointInput {
   answers: AnswerMap
   interpretations?: MethodInterpretation[]
   drafts?: Draft[]
+  /** The researcher's saved details, where reuse was confirmed for this project. */
+  profile?: Profile | null
 }
 
 export function buildCheckpoint(input: CheckpointInput): CheckpointSummary | null {
@@ -165,7 +174,7 @@ export function buildCheckpoint(input: CheckpointInput): CheckpointSummary | nul
     case 'draft':
       return { definition, ...draftCheckpoint(input.project, input.answers, input.drafts ?? []) }
     case 'gap_analysis':
-      return { definition, ...gapCheckpoint(input.project, input.answers) }
+      return { definition, ...gapCheckpoint(input.project, input.answers, input.profile) }
   }
 }
 
@@ -194,6 +203,15 @@ function triageCheckpoint(project: Project, answers: AnswerMap): CheckpointBody 
       detail: choiceLabel('triage.data_source', answers),
     },
     {
+      label: 'Kind of work',
+      detail: choiceLabel('triage.activity_type', answers),
+    },
+    {
+      label: 'Risk, as you described it',
+      detail: choiceLabel('triage.risk_level', answers),
+      formSection: '2.9',
+    },
+    {
       label: 'Plain-language summary',
       detail: summary.trim().length > 0 ? `${countWords(summary)} words captured` : 'Not answered',
       note: 'This becomes the raw material for the lay summary at 2.1, which the form caps at 500 words.',
@@ -220,6 +238,8 @@ function triageCheckpoint(project: Project, answers: AnswerMap): CheckpointBody 
         ' about Indigenous and community-engaged research. Not sure is treated as yes here, because the cost of flagging is a conversation and the cost of not flagging is a tool improvising on community protocols. If the answer turns out to be no, come back and change it.',
     )
   }
+
+  notes.push(...triageReadings(answers))
 
   if (answers['triage.data_source'] === 'existing') {
     notes.push(
@@ -435,8 +455,12 @@ function compareSectionNumbers(a: string, b: string): number {
 // Gap analysis
 // ---------------------------------------------------------------------------
 
-function gapCheckpoint(project: Project, answers: AnswerMap): CheckpointBody {
-  const findings = analyseGaps(project, answers)
+function gapCheckpoint(
+  project: Project,
+  answers: AnswerMap,
+  profile?: Profile | null,
+): CheckpointBody {
+  const findings = analyseGaps(project, answers, profile)
   const counts = countBySeverity(findings)
 
   const captured: CheckpointItem[] = [

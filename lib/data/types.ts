@@ -201,6 +201,11 @@ export interface DataStore {
    */
   hasConsent(projectId: string, kind: ConsentKind): Promise<boolean>
   /**
+   * Whether the recorded answer was yes. `hasConsent` is true for a refusal too,
+   * because a refusal is a decision; this is the one to ask before acting on it.
+   */
+  consentGranted(projectId: string, kind: ConsentKind): Promise<boolean>
+  /**
    * The same question asked of the user rather than a project. The app's terms
    * and the AI-use disclosure are accepted once by a person, not once per
    * application, and those records carry a null `projectId`.

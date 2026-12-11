@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { AnswerMap, Draft, Project } from '@/lib/data/types'
+import type { AnswerMap, Draft, Profile, Project } from '@/lib/data/types'
 import {
   TRIAGE_SUMMARY_KEY,
   TRIAGE_TITLE_KEY,
@@ -136,6 +136,48 @@ describe('parts', () => {
       ['1.4', 'for_form'],
       ['1.5', 'for_form'],
     ])
+  })
+
+  it('prints the saved researcher details under 1.1 and 1.5 when a profile is passed', () => {
+    const profile: Profile = {
+      id: 'u1',
+      fullName: 'Sample Researcher',
+      email: 'sample@dal.ca',
+      role: 'Lead Researcher',
+      department: 'School of Planning',
+      institution: 'Dalhousie University',
+      coreCertificateStatus: 'Completed',
+      coreCertificateDate: '2026-03-01',
+      phone: null,
+      bannerNumber: 'B00000000',
+      romeoRegistered: true,
+      affiliation: 'PhD Student',
+      updatedAt: '2026-10-31T12:00:00.000Z',
+    }
+    const withProfile = assembleDraft({ project: project(), answers: ANSWERS, profile, now: NOW })
+    const team = part(withProfile, '1', '1.1')
+    expect(team?.status).toBe('answered')
+    expect(team?.answers.map((answer) => [answer.question, answer.answer])).toEqual([
+      ['Lead researcher name', 'Sample Researcher'],
+      ['Department', 'School of Planning'],
+      ['Banner #', 'B00000000'],
+      ['Email', 'sample@dal.ca'],
+      ['Primary affiliation with Dalhousie', 'PhD Student'],
+      ['ROMEO Researcher Portal', 'Your saved details say you are registered.'],
+    ])
+    // The attestation boxes stay with the researcher. Nothing here ticks one.
+    expect(JSON.stringify(withProfile.sections[0].parts)).not.toContain('☒')
+    expect(part(withProfile, '1', '1.5')?.answers[0].answer).toBe(
+      'TCPS 2 CORE tutorial: Completed (2026-03-01)',
+    )
+    // Other people's details are never held, so those parts stay blank.
+    expect(part(withProfile, '1', '1.2')?.status).toBe('for_form')
+  })
+
+  it('carries the reminders into the document package', () => {
+    expect(draft.reminders.map((reminder) => reminder.key)).toEqual(
+      expect.arrayContaining(['form_version', 'romeo', 'deadlines', 'supervisor']),
+    )
   })
 
   it('keeps 2.13 routed whatever triage said, one part per question', () => {

@@ -1,6 +1,7 @@
 import { CompanionDocuments } from '@/components/companion-documents'
 import type { CompanionDocument } from '@/lib/documents/companions'
 import type { TemplateAvailability } from '@/lib/documents/templates'
+import type { SubmissionReminder } from '@/lib/reminders/submission'
 
 /**
  * Step 6. The end of the workflow inside the tool, and the middle of the work
@@ -16,10 +17,12 @@ export function CompleteStep({
   projectId,
   documents,
   availability,
+  reminders,
 }: {
   projectId: string
   documents: CompanionDocument[]
   availability: Record<string, TemplateAvailability>
+  reminders: SubmissionReminder[]
 }) {
   const expected = documents.filter((document) => document.necessity === 'required').length
 
@@ -46,6 +49,34 @@ export function CompleteStep({
           </p>
         ) : null}
       </div>
+
+      {reminders.length > 0 ? (
+        <div>
+          <h2 className="text-sm font-medium text-ink">Before You Submit</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Reminders drawn from the Dalhousie form, its instructions and the Research Ethics web
+            page. They are also printed at the end of the download.
+          </p>
+          <ul className="mt-4 space-y-3">
+            {reminders.map((reminder) => (
+              <li key={reminder.key} className="rounded-lg border border-line bg-white p-5">
+                <p className="text-sm font-medium text-ink">{reminder.title}</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{reminder.body}</p>
+                {reminder.link ? (
+                  <a
+                    href={reminder.link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-block text-xs text-forest underline underline-offset-4"
+                  >
+                    {reminder.link.label}
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <CompanionDocuments
         projectId={projectId}

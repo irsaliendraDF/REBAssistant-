@@ -84,6 +84,23 @@ export default async function ProfilePage(props: PageProps<'/profile'>) {
           })}
 
           <div>
+            <label className="flex cursor-pointer items-start gap-2.5 text-sm font-medium text-ink">
+              <input
+                type="checkbox"
+                name="romeoRegistered"
+                defaultChecked={profile?.romeoRegistered ?? false}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-forest"
+              />
+              <span>I am registered on the Dalhousie ROMEO Researcher Portal</span>
+            </label>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Section 1.1 of the form has a box for this, and the form says it must be checked for
+              the submission to be accepted. Ticking it here is a note for your own reminders. You
+              still check the box on the form yourself.
+            </p>
+          </div>
+
+          <div>
             <p className="text-sm font-medium text-ink">Email</p>
             <p className="mt-1 text-sm text-muted">{session.email}</p>
             <p className="mt-1 text-xs text-muted">

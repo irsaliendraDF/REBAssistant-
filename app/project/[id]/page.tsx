@@ -24,6 +24,7 @@ import { assembleDraft } from '@/lib/draft/assemble'
 import { isAnthropicConfigured } from '@/lib/env'
 import { analyseGaps, type GapSeverity } from '@/lib/gaps/analyse'
 import { visibleSections } from '@/lib/intake/questions'
+import { submissionReminders } from '@/lib/reminders/submission'
 import { displayTitle } from '@/lib/text'
 import {
   buildCheckpoint,
@@ -63,12 +64,16 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
     : false
 
   // Guardrail 7. Asked once per project, before any of the researcher's saved
-  // details could be used, and only when there is something to reuse.
-  const profile = project.state === 'triage' ? await store.getProfile(session.userId) : null
-  const needsReuseDecision =
-    project.state === 'triage' &&
-    hasAnythingToReuse(profile) &&
-    !(await store.hasConsent(id, 'tombstone_reuse'))
+  // details could be used, and only when there is something to reuse. Asked at
+  // whatever step the project is on, not only the first: a researcher who fills
+  // in their details after starting an application is otherwise never asked, and
+  // their details could never reach section 1 of that application.
+  const profile = await store.getProfile(session.userId)
+  const reuseDecided = await store.hasConsent(id, 'tombstone_reuse')
+  const needsReuseDecision = hasAnythingToReuse(profile) && !reuseDecided
+  // The saved details as this project may use them: only after a recorded yes.
+  const reusedProfile =
+    reuseDecided && (await store.consentGranted(id, 'tombstone_reuse')) ? profile : null
   const missing = readList(search.missing)
   const saved = search.saved === '1'
   const rejected = search.rejected === '1'
@@ -88,7 +93,7 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
   const requestedCheckpoint = readOne(search.checkpoint)
   const checkpoint =
     isCheckpointFor(project.state, requestedCheckpoint) && !needsReuseDecision
-      ? buildCheckpoint({ project, answers, interpretations, drafts })
+      ? buildCheckpoint({ project, answers, interpretations, drafts, profile: reusedProfile })
       : null
 
   // The smaller one, between two sections of intake. Same idea, one level down.
@@ -220,18 +225,23 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
       ) : project.state === 'draft' ? (
         <DraftStep
           projectId={project.id}
-          draft={assembleDraft({ project, answers, drafts })}
+          draft={assembleDraft({ project, answers, drafts, profile: reusedProfile })}
           modelConnected={isAnthropicConfigured}
         />
       ) : project.state === 'gap_analysis' ? (
         <GapAnalysisStep
           projectId={project.id}
-          findings={analyseGaps(project, answers)}
+          findings={analyseGaps(project, answers, reusedProfile)}
           activeSeverity={readSeverity(search.severity)}
           modelConnected={isAnthropicConfigured}
         />
       ) : (
-        <CompleteStep projectId={project.id} documents={companions} availability={templates} />
+        <CompleteStep
+          projectId={project.id}
+          documents={companions}
+          availability={templates}
+          reminders={submissionReminders(answers, reusedProfile)}
+        />
       )}
 
       {showsParticipantDisclosure ? (

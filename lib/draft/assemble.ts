@@ -14,7 +14,8 @@ import {
 import { allQuestions, isQuestionVisible, visibleSections } from '@/lib/intake/questions'
 import { boardDisclosure } from '@/lib/disclosure/text'
 import { suggestCompanionDocuments, type CompanionDocument } from '@/lib/documents/companions'
-import type { AnswerMap, Draft, Project } from '@/lib/data/types'
+import { submissionReminders, type SubmissionReminder } from '@/lib/reminders/submission'
+import type { AnswerMap, Draft, Profile, Project } from '@/lib/data/types'
 
 /**
  * Draft assembly.
@@ -85,6 +86,8 @@ export interface DraftPart {
    * a second question under the same number was never answered.
    */
   missing?: string[]
+  /** A line printed under the answers, saying what is still completed on the form. */
+  note?: string
 }
 
 export interface DraftSection {
@@ -127,6 +130,12 @@ export interface DraftPackage {
    * asks for these alongside the application rather than after it.
    */
   companionDocuments: CompanionDocument[]
+  /**
+   * What has to happen around the application: registration, the supervisor,
+   * deadlines, the form version. Printed in the document for the same reason as
+   * the companion list.
+   */
+  reminders: SubmissionReminder[]
 }
 
 export interface AssembleInput {
@@ -134,11 +143,23 @@ export interface AssembleInput {
   answers: AnswerMap
   /** Current drafted sections. Absent means nothing has been drafted yet. */
   drafts?: Draft[]
+  /**
+   * The researcher's saved details. Passed only where they confirmed, for this
+   * project, that those details may be carried into it (guardrail 7). Absent or
+   * null prints section 1 as blanks, which is also what a refusal gets.
+   */
+  profile?: Profile | null
   /** Injected so the output is reproducible in tests. */
   now?: Date
 }
 
-export function assembleDraft({ project, answers, drafts, now }: AssembleInput): DraftPackage {
+export function assembleDraft({
+  project,
+  answers,
+  drafts,
+  profile,
+  now,
+}: AssembleInput): DraftPackage {
   const flags = {
     indigenous: project.involvesIndigenousResearch,
     communityEngaged: project.involvesCommunityEngagedResearch,
@@ -156,6 +177,7 @@ export function assembleDraft({ project, answers, drafts, now }: AssembleInput):
       byNumber: answersByFormNumber(answers),
       answers,
       project,
+      profile: profile ?? null,
     }),
   )
 
@@ -193,6 +215,7 @@ export function assembleDraft({ project, answers, drafts, now }: AssembleInput):
       .filter((section) => section.status === 'no_answers_yet')
       .map((section) => section.number),
     companionDocuments: suggestCompanionDocuments(project, answers),
+    reminders: submissionReminders(answers, profile),
   }
 }
 
@@ -271,7 +294,7 @@ function buildSectionBase(
       sources,
       note:
         section.number === '1'
-          ? 'Team details, funding and attestations are completed by the research team on the form itself.'
+          ? 'Your own saved details print here where you agreed to carry them into this application. Other team members, funding and attestations are completed by the research team on the form itself.'
           : 'Completed by the research team on the form itself, from your saved researcher details.',
       wordLimit,
       wordCount: countWords(content),
@@ -342,6 +365,7 @@ interface PartsContext {
   byNumber: Record<string, SourceAnswer[]>
   answers: AnswerMap
   project: Project
+  profile: Profile | null
 }
 
 /**
@@ -455,10 +479,15 @@ function buildParts(
 }
 
 /**
- * Section 1 holds names, Banner numbers, phone numbers and attestations. The
- * researcher's own details are kept on their profile and are not printed here, so
- * only the title and the Board the researcher preferred are filled; the rest
- * print as labelled blanks.
+ * Section 1 holds names, Banner numbers, phone numbers and attestations.
+ *
+ * The title and the Board the researcher preferred always print. The researcher's
+ * own saved details print under 1.1 and 1.5 where a profile is passed in, which
+ * the callers do only when the researcher confirmed reuse for this project.
+ * Everything about other people (co-investigators, a contact person, the
+ * supervisor) stays a labelled blank: the tool never asks for anyone else's
+ * details. Attestation boxes are never ticked here. An attestation is the
+ * researcher's own act on the form, and a pre-ticked one is not an attestation.
  */
 function administrativeParts(context: PartsContext): DraftPart[] {
   const boardQuestion = allQuestions().find((question) => question.key === 'triage.board')
@@ -482,18 +511,87 @@ function administrativeParts(context: PartsContext): DraftPart[] {
       : { number: 'Board', label: 'Preferred Research Ethics Board', status: 'for_form', answers: [] },
   ]
 
+  const team = leadResearcherAnswers(context.profile)
+  parts.push(
+    team.length > 0
+      ? {
+          number: '1.1',
+          label: 'Research team information',
+          status: 'answered',
+          answers: team,
+          note: 'From your saved details. Check each line, tick the ROMEO box yourself, and complete the co-investigators, contact person and study dates on the form.',
+        }
+      : { number: '1.1', label: 'Research team information', status: 'for_form', answers: [] },
+  )
+
   const blanks: [string, string][] = [
-    ['1.1', 'Research team information'],
     ['1.2', 'Academic and supervisor information'],
     ['1.3', 'Other reviews'],
     ['1.4', 'Funding'],
-    ['1.5', 'Attestations'],
   ]
   for (const [number, label] of blanks) {
     parts.push({ number, label, status: 'for_form', answers: [] })
   }
 
+  const core = coreAnswer(context.profile)
+  parts.push(
+    core
+      ? {
+          number: '1.5',
+          label: 'Attestations',
+          status: 'answered',
+          answers: [core],
+          note: 'From your saved details. The attestation boxes are checked by you, and by your supervisor where one is named, on the form itself.',
+        }
+      : { number: '1.5', label: 'Attestations', status: 'for_form', answers: [] },
+  )
+
   return parts
+}
+
+/** The lead researcher lines of 1.1, in the form's order, for whatever is saved. */
+function leadResearcherAnswers(profile: Profile | null): SourceAnswer[] {
+  if (!profile) return []
+
+  const lines: [string, string | null][] = [
+    ['Lead researcher name', profile.fullName],
+    ['Department', profile.department],
+    ['Banner #', profile.bannerNumber],
+    ['Email', profile.email],
+    ['Phone', profile.phone],
+    ['Primary affiliation with Dalhousie', profile.affiliation],
+  ]
+
+  const answers = lines
+    .filter((line): line is [string, string] => Boolean(line[1] && line[1].trim().length > 0))
+    .map(([question, answer]) => ({ question, answer: answer.trim() }))
+
+  // Only alongside real details. On its own it would be a line about a portal
+  // under a heading about a team, with nobody named.
+  if (answers.length > 0) {
+    answers.push({
+      question: 'ROMEO Researcher Portal',
+      answer: profile.romeoRegistered
+        ? 'Your saved details say you are registered.'
+        : 'Your saved details do not say you are registered. The form is not accepted without this box checked.',
+    })
+  }
+
+  return answers
+}
+
+function coreAnswer(profile: Profile | null): SourceAnswer | null {
+  const status = profile?.coreCertificateStatus?.trim()
+  if (!status) return null
+
+  return {
+    question: 'TCPS 2 Course on Research Ethics (CORE) tutorial',
+    // The label is in the answer because a part with one answer prints no
+    // question line, and "In progress" alone under Attestations says nothing.
+    answer:
+      'TCPS 2 CORE tutorial: ' +
+      (profile?.coreCertificateDate ? `${status} (${profile.coreCertificateDate})` : status),
+  }
 }
 
 /** The tool's questions that print under a form number and have no answer yet. */

@@ -20,7 +20,9 @@ import type { Profile } from '@/lib/data/types'
  * whole-tool rule is to apply it where it is easy as well as where it is hard.
  */
 
-export const TOMBSTONE_CONSENT_VERSION = 'tombstone-reuse-2026-08'
+// Changed 11 December 2026: the list shown now includes the sign-in email and the
+// ROMEO registration, because both are printed in section 1 of the document.
+export const TOMBSTONE_CONSENT_VERSION = 'tombstone-reuse-2026-12'
 
 export interface TombstoneField {
   key: keyof Profile
@@ -70,11 +72,22 @@ export const TOMBSTONE_FIELDS: TombstoneField[] = [
 export function filledFields(profile: Profile | null): { label: string; value: string }[] {
   if (!profile) return []
 
-  return TOMBSTONE_FIELDS.map((field) => {
+  const fields = TOMBSTONE_FIELDS.map((field) => {
     const value = profile[field.key]
     if (typeof value !== 'string' || value.trim().length === 0) return null
     return { label: field.label, value: value.trim() }
   }).filter((entry): entry is { label: string; value: string } => entry !== null)
+
+  // Not editable fields, but both are carried into section 1 of the document, so
+  // both are named in what the researcher is asked to agree to.
+  if (profile.email && profile.email.trim().length > 0) {
+    fields.push({ label: 'Email', value: profile.email.trim() })
+  }
+  if (profile.romeoRegistered) {
+    fields.push({ label: 'ROMEO Researcher Portal', value: 'Registered' })
+  }
+
+  return fields
 }
 
 export function hasAnythingToReuse(profile: Profile | null): boolean {

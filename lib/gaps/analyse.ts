@@ -1,6 +1,7 @@
-import type { AnswerMap, Project } from '@/lib/data/types'
+import type { AnswerMap, Profile, Project } from '@/lib/data/types'
 import { countWords } from '@/lib/form/dalhousie-sections'
 import { missingRequired, visibleSections } from '@/lib/intake/questions'
+import { ACTIVITY_KEY, RISK_KEY, triageReadings } from '@/lib/reminders/submission'
 
 /**
  * Gap analysis.
@@ -28,6 +29,21 @@ import { missingRequired, visibleSections } from '@/lib/intake/questions'
 
 export type GapSeverity = 'missing' | 'thin' | 'worth_reviewing'
 
+/**
+ * The three core principles of TCPS 2 (Chapter 1).
+ *
+ * Each finding that touches one names it, so the researcher sees which principle
+ * a Board is likely to have in mind. The mapping from a finding to a principle
+ * was written by the builders of this tool as a first draft. It has not been
+ * reviewed by a research ethics specialist, and it is a reading aid, not a
+ * statement of what TCPS 2 requires.
+ */
+export type CorePrinciple = 'Respect for Persons' | 'Concern for Welfare' | 'Justice'
+
+const PERSONS: CorePrinciple = 'Respect for Persons'
+const WELFARE: CorePrinciple = 'Concern for Welfare'
+const JUSTICE: CorePrinciple = 'Justice'
+
 export interface GapFinding {
   formSection: string | null
   severity: GapSeverity
@@ -35,6 +51,8 @@ export interface GapFinding {
   finding: string
   /** Chapter-level only until ingestion. Null where no chapter applies cleanly. */
   tcps2Reference: string | null
+  /** The TCPS 2 core principles this finding touches. Empty where none applies cleanly. */
+  principles: CorePrinciple[]
   aiGenerated: boolean
   modelVersion: string | null
 }
@@ -48,6 +66,7 @@ const TCPS2 = {
     'TCPS 2, Chapter 9: Research Involving the First Nations, Inuit and Métis Peoples of Canada',
   qualitative: 'TCPS 2, Chapter 10: Qualitative Research',
   trials: 'TCPS 2, Chapter 11: Clinical Trials',
+  scope: 'TCPS 2, Chapter 2: Scope and Approach',
 } as const
 
 /** Below this, a narrative answer is unlikely to carry a Board. */
@@ -60,16 +79,35 @@ function rule(
   formSection: string | null,
   severity: GapSeverity,
   tcps2Reference: string | null = null,
+  principles: CorePrinciple[] = [],
 ): GapFinding {
-  return { formSection, severity, finding, tcps2Reference, aiGenerated: false, modelVersion: null }
+  return {
+    formSection,
+    severity,
+    finding,
+    tcps2Reference,
+    principles,
+    aiGenerated: false,
+    modelVersion: null,
+  }
 }
 
-export function analyseGaps(project: Project, answers: AnswerMap): GapFinding[] {
+/**
+ * `profile` is the researcher's saved details, passed only where they confirmed
+ * reuse for this project. Without it the check on the CORE tutorial is skipped.
+ */
+export function analyseGaps(
+  project: Project,
+  answers: AnswerMap,
+  profile?: Profile | null,
+): GapFinding[] {
   const findings: GapFinding[] = [
     ...missingSections(answers),
     ...thinAnswers(answers),
     ...consistencyChecks(answers),
     ...flagChecks(project),
+    ...scopeChecks(answers),
+    ...profileChecks(profile ?? null),
   ]
 
   // Most consequential first, so a long list still reads usefully from the top.
@@ -144,6 +182,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.7',
         'worth_reviewing',
         TCPS2.privacy,
+        [WELFARE],
       ),
     )
   }
@@ -155,6 +194,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.5',
         'worth_reviewing',
         TCPS2.consent,
+        [PERSONS],
       ),
     )
   }
@@ -166,6 +206,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.5',
         'worth_reviewing',
         TCPS2.consent,
+        [PERSONS],
       ),
     )
   }
@@ -177,6 +218,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.4',
         'worth_reviewing',
         TCPS2.fairness,
+        [PERSONS, JUSTICE],
       ),
     )
   }
@@ -188,6 +230,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.6',
         'worth_reviewing',
         TCPS2.privacy,
+        [WELFARE],
       ),
     )
   }
@@ -201,6 +244,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.7',
         'worth_reviewing',
         TCPS2.privacy,
+        [WELFARE],
       ),
     )
   }
@@ -212,6 +256,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.9',
         'worth_reviewing',
         null,
+        [WELFARE],
       ),
     )
   }
@@ -223,6 +268,7 @@ function consistencyChecks(answers: AnswerMap): GapFinding[] {
         '2.14',
         'worth_reviewing',
         TCPS2.trials,
+        [WELFARE],
       ),
     )
   }
@@ -241,6 +287,7 @@ function flagChecks(project: Project): GapFinding[] {
         '2.13',
         'worth_reviewing',
         TCPS2.indigenous,
+        [PERSONS, WELFARE, JUSTICE],
       ),
     )
   }
@@ -252,11 +299,57 @@ function flagChecks(project: Project): GapFinding[] {
         '2.3',
         'worth_reviewing',
         TCPS2.indigenous,
+        [PERSONS, JUSTICE],
       ),
     )
   }
 
   return findings
+}
+
+/**
+ * The two opening questions about the kind of work and its risk, restated where
+ * the researcher works through the list. Wording comes from one place, so the
+ * triage checkpoint and this list cannot drift apart.
+ */
+function scopeChecks(answers: AnswerMap): GapFinding[] {
+  const findings: GapFinding[] = []
+  const activity = answers[ACTIVITY_KEY]
+  const risk = answers[RISK_KEY]
+  const [activityReading] = triageReadings({ [ACTIVITY_KEY]: activity ?? '' })
+  const [riskReading] = triageReadings({ [RISK_KEY]: risk ?? '' })
+
+  if (activityReading) {
+    findings.push(rule(activityReading, null, 'worth_reviewing', TCPS2.scope))
+  }
+
+  if (riskReading && (risk === 'above_minimal' || risk === 'unsure')) {
+    findings.push(rule(riskReading, '2.9', 'worth_reviewing', null, [WELFARE]))
+  }
+
+  return findings
+}
+
+/**
+ * Section 1.5 asks whether the lead researcher has completed the CORE tutorial.
+ * The application instructions say completion is strongly encouraged, and this
+ * says no more than that.
+ */
+function profileChecks(profile: Profile | null): GapFinding[] {
+  if (!profile) return []
+
+  const status = (profile.coreCertificateStatus ?? '').trim()
+  if (/^(completed?|done|yes)\b/i.test(status)) return []
+
+  return [
+    rule(
+      status.length === 0
+        ? 'Your saved details do not say whether you have completed the TCPS 2 CORE tutorial. Section 1.5 of the form asks, and the application instructions say completion is strongly encouraged.'
+        : `Your saved details show the TCPS 2 CORE tutorial as "${status}". Section 1.5 of the form asks whether you have completed it, and the application instructions say completion is strongly encouraged.`,
+      '1',
+      'worth_reviewing',
+    ),
+  ]
 }
 
 export function countBySeverity(findings: GapFinding[]): Record<GapSeverity, number> {

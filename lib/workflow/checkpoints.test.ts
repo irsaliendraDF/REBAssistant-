@@ -37,6 +37,8 @@ const TRIAGE_ANSWERS: AnswerMap = {
     'We want to find out what stops rural homeowners going ahead with a retrofit once the funding is in place.',
   'triage.board': 'social',
   'triage.data_source': 'direct',
+  'triage.activity_type': 'research',
+  'triage.risk_level': 'minimal',
   'triage.indigenous_research': 'no',
   'triage.community_engaged': 'no',
 }

@@ -110,6 +110,13 @@ export const memoryStore: DataStore = {
     )
   },
 
+  async consentGranted(projectId, kind) {
+    await connection()
+    return db().consents.some(
+      (record) => record.projectId === projectId && record.kind === kind && record.granted,
+    )
+  },
+
   async hasUserConsent(userId, kind) {
     await connection()
     return db().consents.some(
