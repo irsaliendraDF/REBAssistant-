@@ -133,6 +133,13 @@ How to write:
 - Write the message for the first way of reaching people the researcher described. If they
   described more than one, add one line at the end in square brackets naming the others, so the
   researcher knows a version is needed for each.
+- Some questions the researcher answered ask about two things at once, and the answer is only
+  yes or no. Do not state either thing as a fact from that answer. A yes to "recorded, or
+  transcribed by someone outside the research team" tells you something is recorded or
+  transcribed, not who transcribes it. Say only what the other answers settle, and leave the
+  rest out of a recruitment message.
+- Write plain text only. No Markdown: no # marks, no asterisks for bold, no other formatting
+  marks. Put a heading on a line of its own and start list items with a hyphen.
 - Return only the message text. No preamble and no closing note.
 
 What you must never do:

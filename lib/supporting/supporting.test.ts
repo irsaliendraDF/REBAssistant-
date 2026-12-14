@@ -513,3 +513,10 @@ describe('the other documents the tool drafts', () => {
     expect(draft.disclosure).toMatch(/Supporting documents drafted with AI assistance: recruitment message\./)
   })
 })
+
+describe('the recruitment instructions, after the first live draft', () => {
+  it('asks for plain text and for nothing stated from a two-part yes', () => {
+    expect(RECRUITMENT_SYSTEM_PROMPT).toMatch(/No Markdown/)
+    expect(RECRUITMENT_SYSTEM_PROMPT).toMatch(/Do not state either thing as a fact/)
+  })
+})
