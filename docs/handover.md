@@ -9,7 +9,7 @@
 
 The Research Ethics Board Assistant is built, deployed and operating in production. A researcher at Dalhousie University answers questions about a study and receives a Word document laid out under the numbered questions of the Dalhousie Research Ethics Board application form. The tool does not make ethics determinations and does not submit anything. The researcher completes and submits the application.
 
-**Status.** Account creation, email confirmation, password reset and AI-assisted drafting were each verified on the live system in October 2026. The tool asks every numbered question on the form, other than 2.11, which is completed on the form, and 2.13, which is routed to a person. Since 14 December 2026 the tool also drafts four supporting documents on request and suggests intake answers from a proposal the researcher supplies (Section 8.2). All 473 automated tests pass.
+**Status.** Account creation, email confirmation, password reset and AI-assisted drafting were each verified on the live system in October 2026. The tool asks every numbered question on the form, other than 2.11, which is completed on the form, and 2.13, which is routed to a person. Since 14 December 2026 the tool also drafts four supporting documents on request and suggests intake answers from a proposal the researcher supplies (Section 8.2). All 474 automated tests pass.
 
 **What the recipients receive.** Control of the project mailbox, the project repository and the Supabase database and sign-in service, together with the steps for operating and transferring each (Sections 4 to 6). This document and the separate Logins document hold every step required, so no call with DigitalFlow is needed. This document contains no passwords, keys or recovery codes.
 
