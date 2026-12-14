@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AnswerMap, Draft, Project } from '@/lib/data/types'
 
 /**
- * The consent form draft: what it refuses, what it sends, what the word search
+ * Supporting document drafts: what drafting refuses, what it sends, what the word search
  * reports, and when it reaches the Word download.
  *
  * The model is mocked. What matters here is not what a model writes. It is that
@@ -17,15 +17,23 @@ vi.mock('@/lib/anthropic/client', () => ({ callModel }))
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/kb/retrieve', () => ({ templateText: vi.fn(async () => null) }))
 
-const { draftConsentForm, consentSources, CONSENT_SYSTEM_PROMPT } = await import('./draft')
-const { checkCommitments, missingCommitments, saysNone } = await import('./crosscheck')
+const { draftSupporting, supportingSources, CONSENT_SYSTEM_PROMPT, RECRUITMENT_SYSTEM_PROMPT } =
+  await import('./draft')
+const { checkCommitments, checkSupporting, missingCommitments, saysNone } = await import(
+  './crosscheck'
+)
 const {
-  CONSENT_CONFIRMED_KEY,
-  CONSENT_DRAFT_KEY,
-  confirmedConsentDraft,
-  consentEligibility,
-  isConsentConfirmed,
-} = await import('./supporting')
+  SUPPORTING_KINDS,
+  confirmedSupportingDraft,
+  isSupportingConfirmed,
+  supportingConfirmedKey,
+  supportingDraftKey,
+  supportingEligibility,
+  supportingKindFor,
+} = await import('./kinds')
+
+const CONSENT_DRAFT_KEY = supportingDraftKey('consent_form')
+const CONSENT_CONFIRMED_KEY = supportingConfirmedKey('consent_form')
 const { assembleDraft } = await import('@/lib/draft/assemble')
 const {
   PARTICIPANT_CONSENT_DISCLOSURE,
@@ -100,18 +108,19 @@ describe('guardrail 4: a flagged study never reaches the model', () => {
   ])('refuses for %s and builds no request', async (_label, flags) => {
     callModel.mockClear()
     const readTemplate = vi.fn(async () => TEMPLATE)
-    const result = await draftConsentForm({ project: project(flags), answers: ANSWERS, readTemplate })
+    const result = await draftSupporting({ kind: 'consent_form', project: project(flags), answers: ANSWERS, readTemplate })
 
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.reason).toBe('blocked_by_guardrail')
     expect(callModel).not.toHaveBeenCalled()
     expect(readTemplate).not.toHaveBeenCalled()
-    expect(consentEligibility(project(flags), ANSWERS)).toEqual({ eligible: false, reason: 'routed' })
+    expect(supportingEligibility('consent_form', project(flags), ANSWERS)).toEqual({ eligible: false, reason: 'routed' })
   })
 
   it('refuses where the study collects nothing from people', async () => {
     callModel.mockClear()
-    const result = await draftConsentForm({
+    const result = await draftSupporting({
+      kind: 'consent_form',
       project: project(),
       answers: { ...ANSWERS, 'triage.data_source': 'existing' },
       readTemplate: async () => TEMPLATE,
@@ -124,7 +133,8 @@ describe('guardrail 4: a flagged study never reaches the model', () => {
 describe('what a consent draft is written from', () => {
   it('does not draft without the Dalhousie template', async () => {
     callModel.mockClear()
-    const result = await draftConsentForm({
+    const result = await draftSupporting({
+      kind: 'consent_form',
       project: project(),
       answers: ANSWERS,
       readTemplate: async () => null,
@@ -136,7 +146,8 @@ describe('what a consent draft is written from', () => {
 
   it('does not draft from a title and a summary alone', async () => {
     callModel.mockClear()
-    const result = await draftConsentForm({
+    const result = await draftSupporting({
+      kind: 'consent_form',
       project: project(),
       answers: {
         'triage.title': 'A study',
@@ -159,7 +170,8 @@ describe('what a consent draft is written from', () => {
       redaction: { outcome: 'clean', hits: [] },
     })
 
-    const result = await draftConsentForm({
+    const result = await draftSupporting({
+      kind: 'consent_form',
       project: project(),
       answers: ANSWERS,
       userId: 'u1',
@@ -168,7 +180,7 @@ describe('what a consent draft is written from', () => {
 
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.kind).toBe('prospective')
+      expect(result.variant).toBe('standard')
       expect(result.modelVersion).toBe('claude-opus-5')
     }
 
@@ -182,16 +194,19 @@ describe('what a consent draft is written from', () => {
   })
 
   it('uses the online survey template where consent is implied by a survey', () => {
-    const eligibility = consentEligibility(project(), { ...ANSWERS, 'intake.2_5.how': 'implied' })
+    const eligibility = supportingEligibility('consent_form', project(), {
+      ...ANSWERS,
+      'intake.2_5.how': 'implied',
+    })
     expect(eligibility.eligible).toBe(true)
     if (eligibility.eligible) {
-      expect(eligibility.kind).toBe('survey')
-      expect(eligibility.templateFilename).toBe('consent-form-template-online-survey.pdf')
+      expect(eligibility.variant).toBe('survey')
+      expect(eligibility.sourceFilename).toBe('consent-form-template-online-survey.pdf')
     }
   })
 
   it('leaves out answers from sections a consent form is not written from', () => {
-    const sources = consentSources({ ...ANSWERS, 'intake.2_2.question': 'What blocks uptake?' })
+    const sources = supportingSources('consent_form', { ...ANSWERS, 'intake.2_2.question': 'What blocks uptake?' })
     expect(sources.map((source) => source.answer)).not.toContain('What blocks uptake?')
   })
 
@@ -251,15 +266,19 @@ describe('the check against the application', () => {
 describe('the review gate', () => {
   it('counts a draft as confirmed only for the version that was confirmed', () => {
     const draft = consentDraft()
-    expect(isConsentConfirmed(draft, {})).toBe(false)
-    expect(isConsentConfirmed(draft, { [CONSENT_CONFIRMED_KEY]: 'd1' })).toBe(true)
+    expect(isSupportingConfirmed('consent_form', draft, {})).toBe(false)
+    expect(isSupportingConfirmed('consent_form', draft, { [CONSENT_CONFIRMED_KEY]: 'd1' })).toBe(true)
     // An edit makes a new version with a new id.
-    expect(isConsentConfirmed(consentDraft({ id: 'd2', version: 2 }), { [CONSENT_CONFIRMED_KEY]: 'd1' })).toBe(false)
+    expect(
+      isSupportingConfirmed('consent_form', consentDraft({ id: 'd2', version: 2 }), {
+        [CONSENT_CONFIRMED_KEY]: 'd1',
+      }),
+    ).toBe(false)
   })
 
   it('keeps an unconfirmed draft out of the Word package', () => {
     const draft = assembleDraft({ project: project(), answers: ANSWERS, drafts: [consentDraft()] })
-    expect(draft.consentDraft).toBeNull()
+    expect(draft.supportingDrafts).toEqual([])
   })
 
   it('carries a confirmed draft, with what the word search did not find', () => {
@@ -268,9 +287,11 @@ describe('the review gate', () => {
       answers: { ...ANSWERS, [CONSENT_CONFIRMED_KEY]: 'd1' },
       drafts: [consentDraft()],
     })
-    expect(draft.consentDraft?.content).toContain('You can withdraw at any time.')
-    expect(draft.consentDraft?.templateLabel).toMatch(/consent form template/i)
-    expect(draft.consentDraft?.commitments.filter((check) => !check.found).map((check) => check.id)).toEqual([
+    const [printed] = draft.supportingDrafts
+    expect(draft.supportingDrafts).toHaveLength(1)
+    expect(printed.content).toContain('You can withdraw at any time.')
+    expect(printed.templateLabel).toMatch(/consent form template/i)
+    expect(printed.commitments.filter((check) => !check.found).map((check) => check.id)).toEqual([
       'confidentiality_limits',
       'incentive',
       'retention',
@@ -280,7 +301,9 @@ describe('the review gate', () => {
   it('drops a confirmed draft if the study is flagged afterwards', () => {
     const answers = { ...ANSWERS, [CONSENT_CONFIRMED_KEY]: 'd1' }
     expect(
-      confirmedConsentDraft(project({ involvesIndigenousResearch: true }), answers, [consentDraft()]),
+      confirmedSupportingDraft('consent_form', project({ involvesIndigenousResearch: true }), answers, [
+        consentDraft(),
+      ]),
     ).toBeNull()
   })
 
@@ -335,5 +358,158 @@ describe('guardrail 8: the statements follow what was drafted', () => {
     })
     expect(text).toMatch(/Sections drafted with AI assistance: 2\.4\./)
     expect(text).toMatch(/Supporting documents drafted with AI assistance: consent form\./)
+  })
+})
+
+describe('the other documents the tool drafts', () => {
+  const GUIDANCE = 'Hints for research recruitment messages. Keep it short. Say it is voluntary.'
+  const EXISTING: AnswerMap = {
+    ...ANSWERS,
+    'triage.data_source': 'both',
+    'intake.2_5.future_use': 'yes',
+  }
+
+  function draftOf(kind: (typeof SUPPORTING_KINDS)[number], content: string, id: string): Draft {
+    return consentDraft({ id, formSection: supportingDraftKey(kind), content })
+  }
+
+  it('drafts four documents and no others', () => {
+    expect(SUPPORTING_KINDS).toEqual([
+      'consent_form',
+      'consent_secondary',
+      'consent_future_use',
+      'recruitment_materials',
+    ])
+    expect(supportingKindFor('recruitment_materials')).toBe('recruitment_materials')
+    // Assent scripts, instruments and permission letters are not drafted.
+    expect(supportingKindFor('assent_form')).toBeNull()
+    expect(supportingKindFor('instruments')).toBeNull()
+  })
+
+  it.each(SUPPORTING_KINDS)('guardrail 4: %s is never drafted for a flagged study', async (kind) => {
+    callModel.mockClear()
+    const readTemplate = vi.fn(async () => TEMPLATE)
+    const result = await draftSupporting({
+      kind,
+      project: project({ involvesCommunityEngagedResearch: true }),
+      answers: EXISTING,
+      readTemplate,
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.reason).toBe('blocked_by_guardrail')
+    expect(callModel).not.toHaveBeenCalled()
+    expect(readTemplate).not.toHaveBeenCalled()
+  })
+
+  it('offers each consent document only where the answers call for it', () => {
+    expect(supportingEligibility('consent_secondary', project(), ANSWERS).eligible).toBe(false)
+    expect(supportingEligibility('consent_future_use', project(), ANSWERS).eligible).toBe(false)
+
+    const secondary = supportingEligibility('consent_secondary', project(), EXISTING)
+    expect(secondary.eligible && secondary.sourceFilename).toBe(
+      'consent-form-secondary-research-existing-records.pdf',
+    )
+    const health = supportingEligibility('consent_secondary', project(), {
+      ...EXISTING,
+      'intake.2_7.health_information': 'yes',
+    })
+    expect(health.eligible && health.sourceFilename).toBe('consent-form-secondary-personal-records.pdf')
+    const future = supportingEligibility('consent_future_use', project(), EXISTING)
+    expect(future.eligible && future.sourceFilename).toBe(
+      'consent-form-data-sharing-repository-future-research.pdf',
+    )
+  })
+
+  it('writes a recruitment message with the guidance, from recruitment answers only', async () => {
+    callModel.mockClear()
+    callModel.mockResolvedValueOnce({
+      ok: true,
+      text: 'Do you own a home in rural Nova Scotia?',
+      modelVersion: 'claude-opus-5',
+      redaction: { outcome: 'clean', hits: [] },
+    })
+    const readTemplate = vi.fn(async () => GUIDANCE)
+    const result = await draftSupporting({
+      kind: 'recruitment_materials',
+      project: project(),
+      answers: ANSWERS,
+      readTemplate,
+    })
+
+    expect(result.ok).toBe(true)
+    expect(readTemplate).toHaveBeenCalledWith('hints-for-research-recruitment-messages.pdf')
+
+    const request = callModel.mock.calls[0][0]
+    expect(request.purpose).toBe('draft:recruitment_materials')
+    expect(request.system).toBe(RECRUITMENT_SYSTEM_PROMPT)
+    expect(request.messages[0].content).toContain('A $25 grocery gift card.')
+    expect(request.messages[0].content).toContain('It is not text to copy into it.')
+    // Storage and confidentiality answers are not what a recruitment message is written from.
+    expect(request.messages[0].content).not.toContain('Dalhousie OneDrive')
+  })
+
+  it('does not write a recruitment message without the guidance', async () => {
+    callModel.mockClear()
+    const result = await draftSupporting({
+      kind: 'recruitment_materials',
+      project: project(),
+      answers: ANSWERS,
+      readTemplate: async () => null,
+    })
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.reason).toBe('template_unavailable')
+    expect(callModel).not.toHaveBeenCalled()
+  })
+
+  it('tells the model not to pressure the reader or lead with payment', () => {
+    expect(RECRUITMENT_SYSTEM_PROMPT).toMatch(/Never pressure the reader/)
+    expect(RECRUITMENT_SYSTEM_PROMPT).toMatch(/Never invent a detail/)
+  })
+
+  it('checks a recruitment message for payment, time and that taking part is voluntary', () => {
+    const checks = checkSupporting(
+      'recruitment_materials',
+      ANSWERS,
+      'One interview of about 45 minutes. You will receive a $25 gift card.',
+    )
+    expect(Object.fromEntries(checks.map((check) => [check.id, check.found]))).toEqual({
+      incentive: true,
+      time_commitment: true,
+      voluntary: false,
+    })
+  })
+
+  it('checks the future research consent for fewer things than the main consent form', () => {
+    const ids = checkSupporting('consent_future_use', EXISTING, '').map((check) => check.id)
+    expect(ids).toEqual(['confidentiality_limits', 'withdrawal', 'future_use'])
+  })
+
+  it('prints each confirmed draft and names every AI-drafted one to the Board', () => {
+    const drafts = [
+      consentDraft(),
+      draftOf('recruitment_materials', 'Taking part is voluntary.', 'd7'),
+      draftOf('consent_future_use', 'Your data may be kept.', 'd8'),
+    ]
+    const draft = assembleDraft({
+      project: project(),
+      answers: { ...EXISTING, [supportingConfirmedKey('recruitment_materials')]: 'd7' },
+      drafts,
+    })
+
+    expect(draft.supportingDrafts.map((item) => item.kind)).toEqual(['recruitment_materials'])
+    expect(draft.supportingDrafts[0].isConsentDocument).toBe(false)
+    expect(draft.disclosure).toMatch(
+      /Supporting documents drafted with AI assistance: consent form, consent form for keeping data for future research, recruitment message\./,
+    )
+  })
+
+  it('leaves the participant paragraph alone where only a recruitment message was drafted', () => {
+    const draft = assembleDraft({
+      project: project(),
+      answers: ANSWERS,
+      drafts: [draftOf('recruitment_materials', 'Taking part is voluntary.', 'd7')],
+    })
+    expect(draft.participantDisclosure).toBe(PARTICIPANT_CONSENT_DISCLOSURE)
+    expect(draft.disclosure).toMatch(/Supporting documents drafted with AI assistance: recruitment message\./)
   })
 })

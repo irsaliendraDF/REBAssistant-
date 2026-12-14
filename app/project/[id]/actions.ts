@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { getSession } from '@/lib/auth/session'
 import { getStore } from '@/lib/data'
-import { currentConsentDraft } from '@/lib/consent/supporting'
+import { consentDocumentDrafted } from '@/lib/supporting/kinds'
 import { DISCLOSURE_VERSION, participantConsentDisclosure } from '@/lib/disclosure/text'
 import { draftSection } from '@/lib/draft/generate'
 import { SECTIONS_BY_NUMBER, countWords, wordLimitFor } from '@/lib/form/dalhousie-sections'
@@ -632,14 +632,14 @@ export async function acknowledgeParticipantDisclosure(formData: FormData) {
 
   // Which wording was on the screen depends on whether the tool drafted the
   // consent form, so the record is built from the same fact.
-  const consentDraft = currentConsentDraft(await store.listDrafts(projectId))
+  const consentDrafted = consentDocumentDrafted(await store.listDrafts(projectId))
 
   await store.recordConsent({
     userId: session.userId,
     projectId,
     kind: 'ai_disclosure_ack',
     granted: true,
-    disclosureText: participantConsentDisclosure(Boolean(consentDraft?.aiGenerated)),
+    disclosureText: participantConsentDisclosure(consentDrafted),
     scope: null,
     consentVersion: DISCLOSURE_VERSION,
   })

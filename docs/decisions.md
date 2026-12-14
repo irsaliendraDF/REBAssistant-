@@ -291,8 +291,7 @@ Board. An export assembled without them would carry a disclosure stating nothing
 was AI-generated, which is the one sentence in the document that must never be
 wrong.
 
-**Companion documents are suggested by rule, not by a model, and the tool does
-not draft them.** Section 3 of the form asks for appendices, and a Board sends
+**Companion documents are suggested by rule, not by a model.** Section 3 of the form asks for appendices, and a Board sends
 back an application whose consent form, instrument or permission letter is
 missing. `lib/documents/companions.ts` works out which of those this study needs
 from answers the researcher has already given, so every entry can say why it
@@ -303,12 +302,78 @@ notices a study is running interviews beats a model that usually does, and a
 researcher who asks why a document is on their list gets an answer. Nothing is
 sent anywhere to produce the list.
 
-Drafting them is out of scope and should stay there. The Board reads the wording
-participants are actually given, and a consent form generated from an
-application, into which the researcher pastes their study, is how a limit on
+**Four of them are drafted on request, since 14 December 2026.** Until that date
+drafting companion documents was recorded here as out of scope, on the ground
+that a consent form generated from an application is how a limit on
 confidentiality declared at 2.7 fails to appear in front of a participant. The
-tool names the Dalhousie template instead, and says what the document has to
-contain.
+signed agreement of July 2026 lists "draft supporting materials, such as
+recruitment scripts and consent form drafts, subject to the same human review
+gates" among the deliverables, so the position was reversed and the risk is
+handled in the design instead.
+
+The four are the consent form, the consent form for the use of existing records,
+the separate consent for keeping data for future research, and one recruitment
+message (`lib/supporting/kinds.ts`). Whether one applies to a study is decided
+by the rule that puts it on the companion list, so the list and the drafting
+cannot disagree. Assent scripts, survey instruments, interview guides and
+permission letters are not drafted.
+
+- **A Dalhousie document is always in front of the model.** A consent draft
+  follows the headings of the Dalhousie template for that kind of consent, read
+  from the knowledge base. A recruitment message is written with Dalhousie's
+  guidance on recruitment messages. Where that document cannot be read, nothing
+  is drafted.
+- **Gaps are marked, not filled.** The prompt requires a marker in square
+  brackets wherever the template asks for something the researcher has not said,
+  and for every name and contact detail of the research team, none of which is
+  sent to the model.
+- **The draft is checked against the application by rule.** `lib/supporting/crosscheck.ts`
+  searches the draft for words about each commitment the application makes: a
+  limit on confidentiality, recording, payment, withdrawal, storage outside
+  Canada, retention and future use. It is a word search. It can show that wording
+  is absent and it cannot show that wording is right, and the screen says so.
+- **The review gate is a confirmation of one version.** A draft stays on its own
+  page until the researcher confirms it. Only a confirmed draft is printed in the
+  Word document, labelled as a draft, with the commitments the word search did
+  not find printed above it. An edit or a redraft makes a new version, which is
+  unconfirmed.
+- **Guardrail 4 applies in code.** Nothing is drafted for a study flagged as
+  research involving Indigenous Peoples or community-engaged research, and a
+  draft confirmed before a study was flagged is not printed.
+- **The record and the disclosures follow.** A supporting draft is stored in the
+  drafts table under a key that is not a section number, so guardrail 5 covers
+  it. The statement to the Board lists the supporting documents a model drafted,
+  whether or not they were confirmed. Where a model drafted a consent document,
+  the paragraph for participants says that an AI system helped to draft the
+  consent form, in place of saying that the research team wrote it.
+
+**A proposal is brought in by paste or upload, not by a folder connection.** The
+signed agreement asks the tool to "offer the option to connect to relevant
+folders or files for context". Since 14 December 2026 a researcher at the intake
+step can paste the text of a proposal, or choose one Word, PDF or text file, and
+receive suggested answers to the intake questions (`lib/proposal/`).
+
+- **The file is read in the researcher's browser.** Only its text is sent, and
+  the text is shown in an editable box first, so the researcher sees what will be
+  sent and can remove anything. The tool does not store the file or the text.
+- **The text passes the redaction gate like every other request.** The gate does
+  not remove names, and the page says so before anything is sent.
+- **A suggestion is not an answer.** Suggestions are returned to the screen and
+  held there only. Each has its own button, which saves that one answer, and
+  there is no button that accepts all of them. Accepting an answer does not move
+  the application forward.
+- **The model's reply is filtered in code.** A suggestion is dropped where its
+  key is not an intake question, where a choice is not one of the question's
+  options, or where it answers a follow-up question that does not apply. The
+  opening questions that decide routing are never suggested.
+- **The Board is told.** The questions answered this way are recorded, and the
+  statement to the Board gives their number.
+- **Not offered** for a study flagged as research involving Indigenous Peoples or
+  community-engaged research.
+
+A connection to a Google Drive or other folder was not built. It requires a
+Google sign-in and a permission screen, and it gives the tool standing access to
+a researcher's files, where an upload gives it one document the researcher chose.
 
 **A template is named even where it cannot be downloaded.** The source documents
 are client material and are gitignored, so a deployment has the manifest and none

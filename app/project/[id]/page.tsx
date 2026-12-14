@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { BackButton, BackLink } from '@/components/back-link'
@@ -14,7 +15,7 @@ import { TriageStep } from '@/components/triage-step'
 import { WorkflowProgress } from '@/components/workflow-progress'
 import { hasAnythingToReuse } from '@/lib/profile/tombstone'
 import { getSession } from '@/lib/auth/session'
-import { currentConsentDraft } from '@/lib/consent/supporting'
+import { consentDocumentDrafted } from '@/lib/supporting/kinds'
 import { getStore } from '@/lib/data'
 import {
   suggestCompanionDocuments,
@@ -66,10 +67,7 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
   // The wording of that paragraph depends on whether the tool drafted the
   // consent form, so the record of drafts is read wherever it is shown.
   const consentFormDrafted = showsParticipantDisclosure
-    ? Boolean(
-        currentConsentDraft(project.state === 'draft' ? drafts : await store.listDrafts(id))
-          ?.aiGenerated,
-      )
+    ? consentDocumentDrafted(project.state === 'draft' ? drafts : await store.listDrafts(id))
     : false
 
   // Guardrail 7. Asked once per project, before any of the researcher's saved
@@ -224,13 +222,29 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
           unresolved={search.unresolved === '1'}
         />
       ) : project.state === 'intake' && current ? (
-        <IntakeStep
-          projectId={project.id}
-          sections={sections}
-          current={current}
-          answers={answers}
-          missing={missing}
-        />
+        <>
+          {isAnthropicConfigured &&
+          !project.involvesIndigenousResearch &&
+          !project.involvesCommunityEngagedResearch ? (
+            <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-muted">
+              Already wrote a proposal for this study? The tool can suggest answers from it, for you
+              to read and accept one at a time. Save this section first.{' '}
+              <Link
+                href={`/project/${project.id}/proposal`}
+                className="font-medium text-forest underline"
+              >
+                Bring In a Proposal
+              </Link>
+            </p>
+          ) : null}
+          <IntakeStep
+            projectId={project.id}
+            sections={sections}
+            current={current}
+            answers={answers}
+            missing={missing}
+          />
+        </>
       ) : project.state === 'draft' ? (
         <DraftStep
           projectId={project.id}

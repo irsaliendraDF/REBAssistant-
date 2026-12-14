@@ -1,7 +1,8 @@
 import type { AnswerMap } from '@/lib/data/types'
+import type { SupportingKind } from '@/lib/supporting/kinds'
 
 /**
- * Checks a consent draft against what the application commits to.
+ * Checks a supporting draft against what the application commits to.
  *
  * By rule, never by a model. The decision record of September 2026 kept consent
  * forms out of scope for one reason: a consent form generated from an
@@ -140,13 +141,63 @@ const RULES: Rule[] = [
 ]
 
 /**
+ * Looked for in a recruitment message. The first two are things the application
+ * says. The third is asked of every recruitment message, so it has no answer
+ * behind it and says so.
+ */
+const RECRUITMENT_RULES: Rule[] = [
+  RULES.find((rule) => rule.id === 'incentive')!,
+  {
+    id: 'time_commitment',
+    label: 'How long taking part takes',
+    formSection: '2.6',
+    applies: (answers) => {
+      const value = text(answers, 'intake.2_6.what_happens')
+      return /\d+\s*-?\s*(minutes?|mins?|hours?|hrs?)\b/i.test(value) ? value : null
+    },
+    patterns: [/\d+\s*-?\s*(minutes?|mins?|hours?|hrs?)\b/i, /\b(an|one|two|half an) hours?\b/i],
+  },
+  {
+    id: 'voluntary',
+    label: 'That taking part is voluntary',
+    formSection: '2.4',
+    applies: () => 'Dalhousie expects every recruitment message to say this.',
+    patterns: [/voluntar\w+/i, /your (own )?(choice|decision)/i, /up to you/i, /do not have to/i],
+  },
+]
+
+/** Which commitments are looked for in which document. */
+const RULES_BY_KIND: Record<SupportingKind, string[] | 'recruitment'> = {
+  consent_form: RULES.map((rule) => rule.id),
+  consent_secondary: ['confidentiality_limits', 'outside_canada', 'retention', 'future_use'],
+  consent_future_use: ['confidentiality_limits', 'withdrawal', 'outside_canada', 'future_use'],
+  recruitment_materials: 'recruitment',
+}
+
+/** The check for one kind of supporting document. */
+export function checkSupporting(
+  kind: SupportingKind,
+  answers: AnswerMap,
+  draft: string,
+): CommitmentCheck[] {
+  const selection = RULES_BY_KIND[kind]
+  const rules =
+    selection === 'recruitment' ? RECRUITMENT_RULES : RULES.filter((rule) => selection.includes(rule.id))
+  return runRules(rules, answers, draft)
+}
+
+/**
  * One entry per commitment the application makes. A commitment the application
  * does not make produces no entry, so an empty list means there was nothing to
  * look for, not that everything was found.
  */
 export function checkCommitments(answers: AnswerMap, consentDraft: string): CommitmentCheck[] {
+  return runRules(RULES, answers, consentDraft)
+}
+
+function runRules(rules: Rule[], answers: AnswerMap, consentDraft: string): CommitmentCheck[] {
   const checks: CommitmentCheck[] = []
-  for (const rule of RULES) {
+  for (const rule of rules) {
     const said = rule.applies(answers)
     if (said === null) continue
     checks.push({

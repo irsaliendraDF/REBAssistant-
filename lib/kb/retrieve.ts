@@ -195,8 +195,8 @@ export async function supportingForSection(formSection: string): Promise<Section
 }
 
 /**
- * The full text of one Dalhousie template, by the filename the knowledge base
- * holds it under.
+ * The full text of one Dalhousie template or stand-alone guidance document, by
+ * the filename the knowledge base holds it under.
  *
  * Used to draft a consent form under the template's own headings. Null when the
  * knowledge base cannot be reached or does not hold the file, and the caller
@@ -211,7 +211,7 @@ export async function templateText(filename: string): Promise<string | null> {
     .from('kb_chunks')
     .select('content, chunk_index, kb_documents!inner(source_path, doc_type)')
     .eq('kb_documents.source_path', filename)
-    .eq('kb_documents.doc_type', 'template')
+    .in('kb_documents.doc_type', ['template', 'guideline'])
     .order('chunk_index', { ascending: true })
 
   if (error || !data || data.length === 0) return null

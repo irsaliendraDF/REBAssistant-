@@ -12,13 +12,17 @@ import {
   toolCoveredNumbers,
 } from '@/lib/form/dalhousie-questions'
 import { allQuestions, isQuestionVisible, visibleSections } from '@/lib/intake/questions'
+import { PROPOSAL_MODEL_KEY, acceptedProposalKeys } from '@/lib/proposal/proposal'
+import { checkSupporting, type CommitmentCheck } from '@/lib/supporting/crosscheck'
 import {
-  CONSENT_DRAFT_TITLE,
-  confirmedConsentDraft,
-  consentEligibility,
-  currentConsentDraft,
-} from '@/lib/consent/supporting'
-import { checkCommitments, type CommitmentCheck } from '@/lib/consent/crosscheck'
+  SUPPORTING,
+  SUPPORTING_KINDS,
+  aiDraftedSupporting,
+  confirmedSupportingDraft,
+  consentDocumentDrafted,
+  supportingEligibility,
+  type SupportingKind,
+} from '@/lib/supporting/kinds'
 import { boardDisclosure, participantConsentDisclosure } from '@/lib/disclosure/text'
 import { suggestCompanionDocuments, type CompanionDocument } from '@/lib/documents/companions'
 import { submissionReminders, type SubmissionReminder } from '@/lib/reminders/submission'
@@ -127,13 +131,16 @@ export interface DraftSection {
  * after the application, never inside it.
  */
 export interface SupportingDraft {
+  kind: SupportingKind
+  /** False for a recruitment message, which is labelled differently in the document. */
+  isConsentDocument: boolean
   title: string
   content: string
   aiGenerated: boolean
   editedByHuman: boolean
   /** The Dalhousie template the draft follows. */
   templateLabel: string | null
-  /** Application commitments looked for in the draft. See `lib/consent/crosscheck.ts`. */
+  /** Application commitments looked for in the draft. See `lib/supporting/crosscheck.ts`. */
   commitments: CommitmentCheck[]
 }
 
@@ -149,10 +156,11 @@ export interface DraftPackage {
    */
   participantDisclosure: string
   /**
-   * The consent form draft, present only once the researcher has confirmed the
-   * version on file. An unconfirmed draft stays on the screen and out of here.
+   * Supporting documents the tool drafted, each present only once the researcher
+   * has confirmed the version on file. An unconfirmed draft stays on the screen
+   * and out of here.
    */
-  consentDraft: SupportingDraft | null
+  supportingDrafts: SupportingDraft[]
   /** Sections with no answers behind them yet. Advisory, for the researcher. */
   incompleteSections: string[]
   /**
@@ -224,13 +232,29 @@ export function assembleDraft({
     .filter((section) => section.blockedFromDrafting)
     .map((section) => section.number)
 
-  // A consent draft a model wrote is disclosed whether or not it is confirmed:
-  // the statement to the Board records what was drafted. Only a confirmed one is
-  // printed.
-  const consentOnFile = currentConsentDraft(drafts ?? [])
-  const consentAiDrafted = Boolean(consentOnFile?.aiGenerated)
-  const confirmedConsent = confirmedConsentDraft(project, answers, drafts ?? [])
-  const consentTemplate = consentEligibility(project, answers)
+  // A supporting draft a model wrote is disclosed whether or not it is
+  // confirmed: the statement to the Board records what was drafted. Only a
+  // confirmed one is printed.
+  const allDrafts = drafts ?? []
+  const proposalAnswers = acceptedProposalKeys(answers).length
+  const aiSupporting = aiDraftedSupporting(allDrafts)
+  const supportingDrafts: SupportingDraft[] = SUPPORTING_KINDS.flatMap((kind) => {
+    const confirmed = confirmedSupportingDraft(kind, project, answers, allDrafts)
+    if (!confirmed) return []
+    const eligibility = supportingEligibility(kind, project, answers)
+    return [
+      {
+        kind,
+        isConsentDocument: SUPPORTING[kind].isConsentDocument,
+        title: SUPPORTING[kind].title,
+        content: confirmed.content,
+        aiGenerated: confirmed.aiGenerated,
+        editedByHuman: confirmed.editedByHuman,
+        templateLabel: eligibility.eligible ? eligibility.sourceLabel : null,
+        commitments: checkSupporting(kind, answers, confirmed.content),
+      },
+    ]
+  })
 
   return {
     title: project.title,
@@ -244,29 +268,24 @@ export function assembleDraft({
       // from configuration, so the line names what actually wrote the text.
       modelVersions: [
         ...new Set(
-          (drafts ?? [])
-            .filter(
-              (draft) =>
-                draft.aiGenerated &&
-                (aiAssistedSections.includes(draft.formSection) || draft.id === consentOnFile?.id),
-            )
-            .map((draft) => draft.modelVersion)
-            .filter((version): version is string => Boolean(version)),
+          [
+            ...(drafts ?? [])
+              .filter(
+                (draft) =>
+                  draft.aiGenerated &&
+                  (aiAssistedSections.includes(draft.formSection) ||
+                    draft.formSection.startsWith('supporting:')),
+              )
+              .map((draft) => draft.modelVersion),
+            proposalAnswers > 0 ? answers[PROPOSAL_MODEL_KEY] : null,
+          ].filter((version): version is string => Boolean(version)),
         ),
       ].sort(),
-      supportingDocuments: consentAiDrafted ? ['consent form'] : [],
+      supportingDocuments: aiSupporting.map((kind) => SUPPORTING[kind].disclosureName),
+      proposalAnswers,
     }),
-    participantDisclosure: participantConsentDisclosure(consentAiDrafted),
-    consentDraft: confirmedConsent
-      ? {
-          title: CONSENT_DRAFT_TITLE,
-          content: confirmedConsent.content,
-          aiGenerated: confirmedConsent.aiGenerated,
-          editedByHuman: confirmedConsent.editedByHuman,
-          templateLabel: consentTemplate.eligible ? consentTemplate.templateLabel : null,
-          commitments: checkCommitments(answers, confirmedConsent.content),
-        }
-      : null,
+    participantDisclosure: participantConsentDisclosure(consentDocumentDrafted(allDrafts)),
+    supportingDrafts,
     incompleteSections: sections
       .filter((section) => section.status === 'no_answers_yet')
       .map((section) => section.number),

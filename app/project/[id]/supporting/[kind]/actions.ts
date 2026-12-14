@@ -3,19 +3,21 @@
 import { redirect } from 'next/navigation'
 
 import { getSession } from '@/lib/auth/session'
-import { draftConsentForm } from '@/lib/consent/draft'
-import {
-  CONSENT_CONFIRMED_KEY,
-  CONSENT_DRAFT_KEY,
-  CONSENT_DRAFT_TITLE,
-  currentConsentDraft,
-} from '@/lib/consent/supporting'
 import { getStore } from '@/lib/data'
 import type { Project } from '@/lib/data/types'
 import { countWords } from '@/lib/form/dalhousie-sections'
+import { draftSupporting } from '@/lib/supporting/draft'
+import {
+  SUPPORTING,
+  currentSupportingDraft,
+  isSupportingKind,
+  supportingConfirmedKey,
+  supportingDraftKey,
+  type SupportingKind,
+} from '@/lib/supporting/kinds'
 
 /**
- * The consent form draft: ask for it, edit it, confirm it.
+ * A supporting document draft: ask for it, edit it, confirm it.
  *
  * Three separate actions for the same reason section drafting has separate
  * buttons (guardrail 3). Nothing is drafted until the researcher asks, saving an
@@ -29,30 +31,39 @@ function open(project: Project): boolean {
   return project.state === 'draft' || project.state === 'gap_analysis' || project.state === 'complete'
 }
 
-function consentUrl(projectId: string, query = ''): string {
-  return `/project/${projectId}/consent${query}`
+function pageUrl(projectId: string, kind: SupportingKind, query = ''): string {
+  return `/project/${projectId}/supporting/${kind}${query}`
 }
 
-export async function draftConsentWithAi(formData: FormData) {
+async function context(formData: FormData) {
   const session = await getSession()
   if (!session) redirect('/sign-in')
 
   const projectId = String(formData.get('projectId') ?? '')
+  const kind = String(formData.get('kind') ?? '')
+  if (!isSupportingKind(kind)) redirect(`/project/${projectId}`)
+
   const store = getStore()
   const project = await store.getProject(projectId, session.userId)
   if (!project) redirect('/dashboard')
   if (!open(project)) redirect(`/project/${projectId}`)
 
+  return { session, store, project, projectId, kind }
+}
+
+export async function draftSupportingWithAi(formData: FormData) {
+  const { session, store, project, projectId, kind } = await context(formData)
+
   const answers = await store.getAnswers(projectId)
-  const result = await draftConsentForm({ project, answers, userId: session.userId })
+  const result = await draftSupporting({ kind, project, answers, userId: session.userId })
 
   if (!result.ok) {
-    redirect(consentUrl(projectId, `?failed=${result.reason}`))
+    redirect(pageUrl(projectId, kind, `?failed=${result.reason}`))
   }
 
   await store.saveDraft(projectId, {
-    formSection: CONSENT_DRAFT_KEY,
-    sectionTitle: CONSENT_DRAFT_TITLE,
+    formSection: supportingDraftKey(kind),
+    sectionTitle: SUPPORTING[kind].title,
     content: result.content,
     aiGenerated: true,
     modelVersion: result.modelVersion,
@@ -61,31 +72,23 @@ export async function draftConsentWithAi(formData: FormData) {
     createdBy: session.userId,
   })
 
-  redirect(consentUrl(projectId, '?drafted=1'))
+  redirect(pageUrl(projectId, kind, '?drafted=1'))
 }
 
-export async function saveConsentEdit(formData: FormData) {
-  const session = await getSession()
-  if (!session) redirect('/sign-in')
-
-  const projectId = String(formData.get('projectId') ?? '')
+export async function saveSupportingEdit(formData: FormData) {
+  const { session, store, projectId, kind } = await context(formData)
   const content = String(formData.get('content') ?? '').trim()
-
-  const store = getStore()
-  const project = await store.getProject(projectId, session.userId)
-  if (!project) redirect('/dashboard')
-  if (!open(project)) redirect(`/project/${projectId}`)
 
   if (content.length === 0) {
     // Saving nothing would replace a real draft with a blank one.
-    redirect(consentUrl(projectId, '?failed=empty_edit'))
+    redirect(pageUrl(projectId, kind, '?failed=empty_edit'))
   }
 
-  const prior = currentConsentDraft(await store.listDrafts(projectId))
+  const prior = currentSupportingDraft(kind, await store.listDrafts(projectId))
 
   await store.saveDraft(projectId, {
-    formSection: CONSENT_DRAFT_KEY,
-    sectionTitle: CONSENT_DRAFT_TITLE,
+    formSection: supportingDraftKey(kind),
+    sectionTitle: SUPPORTING[kind].title,
     content,
     // Stays recorded as AI-assisted once a model has written any version of it.
     aiGenerated: prior?.aiGenerated ?? false,
@@ -96,34 +99,26 @@ export async function saveConsentEdit(formData: FormData) {
     createdBy: session.userId,
   })
 
-  redirect(consentUrl(projectId, '?saved=1'))
+  redirect(pageUrl(projectId, kind, '?saved=1'))
 }
 
-export async function confirmConsentDraft(formData: FormData) {
-  const session = await getSession()
-  if (!session) redirect('/sign-in')
-
-  const projectId = String(formData.get('projectId') ?? '')
+export async function confirmSupportingDraft(formData: FormData) {
+  const { session, store, projectId, kind } = await context(formData)
   const draftId = String(formData.get('draftId') ?? '')
-
-  const store = getStore()
-  const project = await store.getProject(projectId, session.userId)
-  if (!project) redirect('/dashboard')
-  if (!open(project)) redirect(`/project/${projectId}`)
 
   // The version confirmed is the version that was on the screen. If the draft
   // changed in another tab in the meantime, this confirms nothing.
-  const current = currentConsentDraft(await store.listDrafts(projectId))
+  const current = currentSupportingDraft(kind, await store.listDrafts(projectId))
   if (!current || current.id !== draftId) {
-    redirect(consentUrl(projectId, '?failed=stale'))
+    redirect(pageUrl(projectId, kind, '?failed=stale'))
   }
 
   await store.saveAnswers({
     projectId,
     answeredBy: session.userId,
-    answers: { [CONSENT_CONFIRMED_KEY]: current.id },
+    answers: { [supportingConfirmedKey(kind)]: current.id },
     sections: {},
   })
 
-  redirect(consentUrl(projectId, '?confirmed=1'))
+  redirect(pageUrl(projectId, kind, '?confirmed=1'))
 }

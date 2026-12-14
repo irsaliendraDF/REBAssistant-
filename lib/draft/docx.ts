@@ -128,8 +128,10 @@ export async function renderDocx(draft: DraftPackage): Promise<Buffer> {
   // The appendices this study needs, for the same reason as the block above: the
   // document is what the researcher works from once they have closed the tool,
   // and the consent form and the instrument get written at a desk, not here.
-  children.push(...consentDraftParagraphs(draft.consentDraft))
-  children.push(...companionParagraphs(draft.companionDocuments, draft.consentDraft !== null))
+  for (const supporting of draft.supportingDrafts) {
+    children.push(...supportingDraftParagraphs(supporting))
+  }
+  children.push(...companionParagraphs(draft.companionDocuments, draft.supportingDrafts.length))
   children.push(...reminderParagraphs(draft.reminders))
 
   const document = new Document({
@@ -396,7 +398,7 @@ const NECESSITY_LABELS: Record<CompanionDocument['necessity'], string> = {
  */
 function companionParagraphs(
   documents: CompanionDocument[],
-  consentDrafted = false,
+  draftsPrinted = 0,
 ): Paragraph[] {
   if (documents.length === 0) return []
 
@@ -412,8 +414,10 @@ function companionParagraphs(
           text:
             'This is not part of the application. Section 3 of the form asks for appendices, and ' +
             'these are the ones your answers point at. ' +
-            (consentDrafted
-              ? 'A draft of the consent form is printed before this list, for you to adapt. ' +
+            (draftsPrinted > 0
+              ? (draftsPrinted === 1
+                  ? 'One draft you confirmed is printed before this list, for you to adapt. '
+                  : `${draftsPrinted} drafts you confirmed are printed before this list, for you to adapt. `) +
                 'Research Ethics Board Assistant does not write the others: the Board reads the ' +
                 'wording participants are actually given.'
               : 'Research Ethics Board Assistant does not write them: the Board reads the ' +
@@ -484,7 +488,7 @@ function companionParagraphs(
  * the form version. Not part of the application, and labelled as such.
  */
 /**
- * The consent form draft, once the researcher has confirmed it.
+ * A supporting document draft, once the researcher has confirmed it.
  *
  * Printed as an appendix to the working document, under a label that says what
  * it is. The label is not a formality: this is text that ends up in front of a
@@ -495,8 +499,8 @@ function companionParagraphs(
  * lives only on a screen is a list nobody has beside them when they edit the
  * form in Word.
  */
-function consentDraftParagraphs(consent: DraftPackage['consentDraft']): Paragraph[] {
-  if (!consent) return []
+function supportingDraftParagraphs(consent: DraftPackage['supportingDrafts'][number]): Paragraph[] {
+  const what = consent.isConsentDocument ? 'consent form' : 'recruitment message'
 
   const origin = consent.aiGenerated
     ? consent.editedByHuman
@@ -515,12 +519,17 @@ function consentDraftParagraphs(consent: DraftPackage['consentDraft']): Paragrap
       children: [
         new TextRun({
           text:
-            'This is not part of the application and it is not a finished consent form. ' +
+            `This is not part of the application and it is not a finished ${what}. ` +
             origin +
             ' ' +
-            (consent.templateLabel ? `It follows the ${consent.templateLabel}. ` : '') +
+            (consent.templateLabel
+              ? consent.isConsentDocument
+                ? `It follows the ${consent.templateLabel}. `
+                : `It was written with the ${consent.templateLabel}. `
+              : '') +
             'Adapt it, complete every item in square brackets, and check it against the current ' +
-            'template before you submit it. The Board reviews the wording participants are given.',
+            'Dalhousie document before you submit it. The Board reviews the wording participants ' +
+            'are given.',
           italics: true,
         }),
       ],
