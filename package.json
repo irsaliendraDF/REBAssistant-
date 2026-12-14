@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "ingest": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts",
     "ingest:plan": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts -- --plan",
-    "ingest:preview": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts -- --preview"
+    "ingest:preview": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts -- --preview",
+    "kb:check": "vite-node --config scripts/ingest.config.mts scripts/check-sources.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",

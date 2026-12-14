@@ -27,6 +27,7 @@ import { boardDisclosure, participantConsentDisclosure } from '@/lib/disclosure/
 import { suggestCompanionDocuments, type CompanionDocument } from '@/lib/documents/companions'
 import { submissionReminders, type SubmissionReminder } from '@/lib/reminders/submission'
 import type { AnswerMap, Draft, Profile, Project } from '@/lib/data/types'
+import type { SourceCheck } from '@/lib/kb/sources'
 
 /**
  * Draft assembly.
@@ -189,6 +190,11 @@ export interface AssembleInput {
    * null prints section 1 as blanks, which is also what a refusal gets.
    */
   profile?: Profile | null
+  /**
+   * The comparison of the knowledge base with the published documents, where
+   * one was made. Printed among the reminders at the end of the document.
+   */
+  sourceCheck?: SourceCheck | null
   /** Injected so the output is reproducible in tests. */
   now?: Date
 }
@@ -198,6 +204,7 @@ export function assembleDraft({
   answers,
   drafts,
   profile,
+  sourceCheck,
   now,
 }: AssembleInput): DraftPackage {
   const flags = {
@@ -290,7 +297,7 @@ export function assembleDraft({
       .filter((section) => section.status === 'no_answers_yet')
       .map((section) => section.number),
     companionDocuments: suggestCompanionDocuments(project, answers),
-    reminders: submissionReminders(answers, profile),
+    reminders: submissionReminders(answers, profile, sourceCheck),
   }
 }
 

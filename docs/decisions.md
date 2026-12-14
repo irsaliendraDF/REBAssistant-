@@ -375,6 +375,51 @@ A connection to a Google Drive or other folder was not built. It requires a
 Google sign-in and a permission screen, and it gives the tool standing access to
 a researcher's files, where an upload gives it one document the researcher chose.
 
+**Answers from an earlier application are offered, never applied.** The agreement
+asks the tool to identify an earlier project "with overlapping details" and to
+"reference that earlier context for the user to validate rather than gathering it
+again". Since 14 December 2026 the intake screen links to a page that lists the
+researcher's other applications. The rules are in `lib/earlier/earlier.ts`.
+
+- **Overlap is counted, not judged.** Each earlier application shows how many
+  answers are already identical in both, how many it holds for questions not yet
+  answered, and how many differ. The tool does not say that two studies are
+  related. No model reads either application.
+- **One answer at a time.** Each earlier answer is shown beside its question and
+  is saved only when the researcher uses it. There is no button that copies an
+  application. An answer that was true of one study and is carried unchanged into
+  another is the kind of gap a Board finds, and the page says so.
+- **The opening questions are never carried.** The kind of activity and the level
+  of risk are answered afresh for every study.
+- **Flagged studies are outside it in both directions.** The page is closed for a
+  study flagged as research involving Indigenous Peoples or community-engaged
+  research, and such an application is never a source.
+- **Provenance travels.** Where the earlier answer was suggested from a proposal
+  by the AI model, the new application records it the same way, so the number in
+  the statement to the Board stays true.
+- **No new consent record.** Each use is the researcher's own click on their own
+  earlier words, inside one account. The questions answered this way and the
+  applications they came from are stored with the answers.
+
+**The version check compares headers and reports what it finds.** The build plan
+asks for "a check that Dal's form and policy versions have not changed since last
+ingested, flagging when the knowledge base needs a refresh". Since 14 December
+2026 `lib/kb/source-check.ts` asks each publisher for the size and date of each
+document and compares them with the record in `lib/kb/sources.ts`.
+
+- **Headers only.** Nothing is downloaded, and the request carries the document's
+  address and nothing about a researcher.
+- **The researcher sees the result.** It is one of the "Before You Submit"
+  reminders and is printed in the Word document, with the date of the comparison.
+  A difference is named. Whether it matters to an application is left to the
+  researcher and Dalhousie.
+- **A publisher that does not answer is reported as not compared,** and is not
+  called a difference. A download never fails because a website was slow.
+- **The form is not compared.** Dalhousie publishes it behind a university
+  sign-in. Every result says so.
+- **Nothing reloads itself.** A changed document is read by a person before it
+  replaces the copy the tool works from.
+
 **A template is named even where it cannot be downloaded.** The source documents
 are client material and are gitignored, so a deployment has the manifest and none
 of the files. `lib/documents/templates.ts` tells the two apart: `known` comes

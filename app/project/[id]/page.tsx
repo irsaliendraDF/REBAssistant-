@@ -17,6 +17,7 @@ import { hasAnythingToReuse } from '@/lib/profile/tombstone'
 import { getSession } from '@/lib/auth/session'
 import { consentDocumentDrafted } from '@/lib/supporting/kinds'
 import { getStore } from '@/lib/data'
+import { canBeSource, earlierEligibility } from '@/lib/earlier/earlier'
 import {
   suggestCompanionDocuments,
   templatesReferenced,
@@ -24,6 +25,7 @@ import {
 import { templateAvailability, type TemplateAvailability } from '@/lib/documents/templates'
 import { assembleDraft } from '@/lib/draft/assemble'
 import { isAnthropicConfigured } from '@/lib/env'
+import { currentSourceCheck } from '@/lib/kb/source-check'
 import { analyseGaps, type GapSeverity } from '@/lib/gaps/analyse'
 import { visibleSections } from '@/lib/intake/questions'
 import { submissionReminders } from '@/lib/reminders/submission'
@@ -56,6 +58,12 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
   const interpretations =
     project.state === 'method_check' ? await store.listInterpretations(id) : []
   const drafts = project.state === 'draft' ? await store.listDrafts(id) : []
+
+  // Whether there is another application of this researcher's to take answers
+  // from. Asked only at intake, the one step where they can be brought in.
+  const hasEarlierApplications =
+    earlierEligibility(project).eligible &&
+    (await store.listProjects(session.userId)).some((other) => canBeSource(other, project))
 
   // Guardrail 8, surface (b). Shown from drafting onwards, which is the first
   // point at which there is a document for the researcher to carry it into.
@@ -223,6 +231,18 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
         />
       ) : project.state === 'intake' && current ? (
         <>
+          {hasEarlierApplications ? (
+            <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-muted">
+              Does this study share details with one you prepared here before? You can bring those
+              answers across, one at a time. Save this section first.{' '}
+              <Link
+                href={`/project/${project.id}/earlier`}
+                className="font-medium text-forest underline"
+              >
+                Use Answers From an Earlier Application
+              </Link>
+            </p>
+          ) : null}
           {isAnthropicConfigured &&
           !project.involvesIndigenousResearch &&
           !project.involvesCommunityEngagedResearch ? (
@@ -263,7 +283,7 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
           projectId={project.id}
           documents={companions}
           availability={templates}
-          reminders={submissionReminders(answers, reusedProfile)}
+          reminders={submissionReminders(answers, reusedProfile, await currentSourceCheck())}
         />
       )}
 

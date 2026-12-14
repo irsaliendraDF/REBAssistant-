@@ -2,6 +2,7 @@ import { getSession } from '@/lib/auth/session'
 import { getStore } from '@/lib/data'
 import { assembleDraft } from '@/lib/draft/assemble'
 import { renderDocx } from '@/lib/draft/docx'
+import { currentSourceCheck } from '@/lib/kb/source-check'
 
 /**
  * Downloads the working draft as a Word document.
@@ -35,7 +36,10 @@ export async function GET(request: Request, ctx: RouteContext<'/project/[id]/exp
   const profile = (await store.consentGranted(id, 'tombstone_reuse'))
     ? await store.getProfile(session.userId)
     : null
-  const draft = assembleDraft({ project, answers, drafts, profile })
+  // The comparison with the published documents, so the copy that leaves the
+  // tool says how current its sources were on the day it was downloaded.
+  const sourceCheck = await currentSourceCheck()
+  const draft = assembleDraft({ project, answers, drafts, profile, sourceCheck })
   const file = await renderDocx(draft)
 
   return new Response(new Uint8Array(file), {

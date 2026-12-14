@@ -1,5 +1,6 @@
 import manifest from '@/knowledge-base/manifest.json'
 import type { AnswerMap, Profile } from '@/lib/data/types'
+import { UNCHECKABLE, summarise, type SourceCheck } from '@/lib/kb/sources'
 
 /**
  * What a researcher has to do around the application, as opposed to in it.
@@ -125,9 +126,79 @@ function looksLikeLearner(profile: Profile | null | undefined): boolean {
   return /student|postdoc|post-doc|resident|fellow/i.test(profile?.affiliation ?? '')
 }
 
+/** The day a comparison was made, as a date in Halifax. */
+function checkedOn(iso: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Halifax',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).formatToParts(new Date(iso))
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? ''
+  return `${part('day')} ${part('month')} ${part('year')}`
+}
+
+function joined(labels: string[]): string {
+  return labels.join('; ')
+}
+
+/**
+ * What the comparison with the published documents found, as one reminder.
+ *
+ * It states what was compared and what was found, and stops there. A document
+ * that differs is named so the researcher can open the published copy. Whether
+ * the difference matters to their application is for them and Dalhousie.
+ */
+export function sourceCheckReminder(check: SourceCheck): SubmissionReminder {
+  const { same, differs, unreachable } = summarise(check)
+  const total = check.results.length
+  const parts: string[] = []
+
+  parts.push(
+    `On ${checkedOn(check.checkedAt)} this tool compared the ${total} guidance documents and templates it holds with the copies published by Dalhousie and the Panel on Research Ethics, by file size and date.`,
+  )
+
+  if (differs.length === 0 && unreachable.length === 0) {
+    parts.push(`All ${total} matched.`)
+  } else {
+    if (same.length > 0) parts.push(`${same.length} matched.`)
+    if (differs.length > 0) {
+      parts.push(
+        (differs.length === 1
+          ? 'The published copy of one document is different from the copy this tool holds: '
+          : `The published copies of ${differs.length} documents are different from the copies this tool holds: `) +
+          `${joined(differs.map((result) => result.label))}. What this tool says may not reflect the published version. Read the published copy before you rely on it.`,
+      )
+    }
+    if (unreachable.length > 0) {
+      parts.push(
+        (unreachable.length === 1
+          ? 'One document could not be compared because its publisher did not answer: '
+          : `${unreachable.length} documents could not be compared because their publisher did not answer: `) +
+          `${joined(unreachable.map((result) => result.label))}.`,
+      )
+    }
+  }
+
+  parts.push(
+    `Not compared: ${joined(UNCHECKABLE.map((item) => item.label))}. Dalhousie publishes it behind a Dalhousie sign-in, so this tool cannot read it. Check its version yourself, as the reminder above says.`,
+  )
+
+  return {
+    key: 'source_check',
+    title:
+      differs.length > 0
+        ? 'A published document differs from the copy this tool holds'
+        : 'The documents this tool works from',
+    body: parts.join(' '),
+    link: differs.length === 1 ? { href: differs[0].url, label: `Published copy: ${differs[0].label}` } : undefined,
+  }
+}
+
 export function submissionReminders(
   answers: AnswerMap,
   profile?: Profile | null,
+  sourceCheck?: SourceCheck | null,
 ): SubmissionReminder[] {
   const reminders: SubmissionReminder[] = []
   const loaded = formLoadedOn()
@@ -141,6 +212,8 @@ export function submissionReminders(
       '. Download the form from Dalhousie on the day you copy your answers across. If its version is newer, compare the question numbers before you paste.',
     link: { href: DALHOUSIE_ETHICS_PAGE, label: 'Dalhousie: apply for Research Ethics Board approval' },
   })
+
+  if (sourceCheck) reminders.push(sourceCheckReminder(sourceCheck))
 
   reminders.push({
     key: 'romeo',
