@@ -102,4 +102,25 @@ describe('guardrail 6 on the opening questions', () => {
       'consult with Research Ethics',
     )
   })
+
+  it('names the Dalhousie guide on research and evaluation, with a link, only where it applies', () => {
+    const title = 'Guidelines for Differentiating among Research, Program Evaluation and Quality Improvement'
+    for (const activity of ['evaluation', 'unsure']) {
+      const reminder = submissionReminders({ 'triage.activity_type': activity }).find((r) =>
+        r.key.startsWith('triage_'),
+      )
+      expect(reminder?.body).toContain(title)
+      expect(reminder?.link?.href).toMatch(/^https:\/\/www\.dal\.ca\/.*quality-improvement\.pdf$/)
+    }
+    const risk = submissionReminders({ 'triage.risk_level': 'minimal' }).find((r) =>
+      r.key.startsWith('triage_'),
+    )
+    expect(risk?.link).toBeUndefined()
+  })
+
+  it('points the supervisor reminder at the Dalhousie guide for supervisors', () => {
+    const supervisor = submissionReminders({}).find((r) => r.key === 'supervisor')
+    expect(supervisor?.body).toContain('The Role of the Supervisor in Research Ethics')
+    expect(supervisor?.link?.href).toMatch(/role-of-the-supervisor\.pdf$/)
+  })
 })

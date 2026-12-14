@@ -291,7 +291,7 @@ Sign-in uses an email address and a password, on four screens: sign in, create a
 | Model | Anthropic, `claude-opus-5`, set in `lib/env.ts` and overridable by `ANTHROPIC_MODEL` |
 | Export | `docx` |
 | Hosting | Vercel, function region `yul1` (Montréal) |
-| Tests | Vitest, 419 passing |
+| Tests | Vitest, 421 passing |
 
 The data layer sits behind an interface, `DataStore` (`lib/data/types.ts`), with an in-memory implementation used when no database is configured and a Supabase implementation. Both are held to the same behaviour, which is what makes the ownership rules testable.
 
@@ -299,7 +299,7 @@ The data layer sits behind an interface, `DataStore` (`lib/data/types.ts`), with
 
 The knowledge base holds eighteen documents. Eleven were loaded on 6 August 2026: Dalhousie's form, its application instructions, its consent and confidentiality templates, its recruitment guidance and two test documents. On 14 December 2026 the following were added: the full text of TCPS 2 (2022), from the PDF published by the Panel on Research Ethics (file dated 11 January 2023; the Panel states that its online version is the official one); Dalhousie's Policy on Ethical Conduct for Research Involving Humans (amended 8 April 2024); and five Dalhousie guides, on differentiating research from program evaluation and quality improvement, the role of the supervisor, protecting electronically stored personally identifiable research data, unit-level review, and participant misrepresentation. On the same date the five consent form templates were replaced with the versions Dalhousie published in September 2026, and the application instructions with version 2026-12, whose text differs from the earlier copy only in its version date and one web address. The application form is held by Dalhousie behind a university login and its current version could not be checked; the loaded copy is version April 2025.
 
-TCPS 2 is stored one article to a row, 142 articles, each cited by its number, with the text between articles stored by chapter. When a section is drafted, the articles and guides listed for that section in `lib/kb/supporting.ts` are given to the model after the researcher's answers, with an instruction not to state that the study meets them. Sections 2.3, 2.4, 2.5, 2.7, 2.8, 2.9, 2.10, 2.12, 2.14 and 2.15 have entries. Section 2.13 has none, because it is not drafted. That list is a first draft written by DigitalFlow from the statement of each article. It has not been reviewed by a research ethics specialist, and it is the file to correct if an article is missing or misplaced. The policy and the guides on program evaluation, the supervisor and unit-level review are held in the knowledge base and are not yet used by a screen.
+TCPS 2 is stored one article to a row, 142 articles, each cited by its number, with the text between articles stored by chapter. When a section is drafted, the articles and guides listed for that section in `lib/kb/supporting.ts` are given to the model after the researcher's answers, with an instruction not to state that the study meets them. Sections 2.3, 2.4, 2.5, 2.7, 2.8, 2.9, 2.10, 2.12, 2.14 and 2.15 have entries. Section 2.13 has none, because it is not drafted. That list is a first draft written by DigitalFlow from the statement of each article. It has not been reviewed by a research ethics specialist, and it is the file to correct if an article is missing or misplaced. The guides on program evaluation and on the role of the supervisor are named and linked in the "Before You Submit" reminders. The policy and the guide on unit-level review are held in the knowledge base and are not used by a screen.
 
 Similarity search was scaffolded and deliberately not built. The guidelines are written against the form's own numbering, so the guidance that applies to a section is identified by the section number, in a table that a research ethics expert can read and correct. A similarity score cannot be audited in that way.
 
@@ -310,7 +310,7 @@ The cost is that unusual wording may fall outside a fixed mapping. If test users
 ```
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 419 tests
+npm test             # 421 tests
 npm run build
 npm run ingest:plan  # shows what ingestion would do, changes nothing
 npm run ingest:preview  # lists every row a load would write, changes nothing

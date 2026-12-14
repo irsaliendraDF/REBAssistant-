@@ -26,6 +26,19 @@ export const DALHOUSIE_ETHICS_PAGE =
 
 export const RESEARCH_ETHICS_EMAIL = 'ethics@dal.ca'
 
+const DALHOUSIE_ETHICS_FILES =
+  'https://www.dal.ca/content/dam/www/research-and-innovation/support-for-researchers/human-ethics'
+
+/** Two Dalhousie guides held in the knowledge base since 14 December 2026. */
+export const EVALUATION_GUIDE = {
+  title: 'Guidelines for Differentiating among Research, Program Evaluation and Quality Improvement',
+  href: `${DALHOUSIE_ETHICS_FILES}/human-ethics-guide-research-program-evaluation-and-quality-improvement.pdf`,
+}
+export const SUPERVISOR_GUIDE = {
+  title: 'The Role of the Supervisor in Research Ethics',
+  href: `${DALHOUSIE_ETHICS_FILES}/human-ethics-guide-role-of-the-supervisor.pdf`,
+}
+
 /** The version mark printed on the form this tool was set up with. */
 export const FORM_VERSION_LABEL = 'April 2025'
 
@@ -82,11 +95,11 @@ export function triageReadings(answers: AnswerMap): string[] {
 
   if (activity === 'evaluation') {
     readings.push(
-      `You described this work as program evaluation or quality improvement. TCPS 2 (Chapter 2) treats work done only to assess, manage or improve a program differently from research. Whether that applies to your project is for Dalhousie Research Ethics to say, not for you or this tool. Write to ${RESEARCH_ETHICS_EMAIL} with a short description before you put more time into this application.`,
+      `You described this work as program evaluation or quality improvement. TCPS 2 (Chapter 2) treats work done only to assess, manage or improve a program differently from research. Dalhousie's ${EVALUATION_GUIDE.title} set out how the three differ, and say that program evaluation or quality improvement with a research component needs research ethics review. Whether that applies to your project is for Dalhousie Research Ethics to say, not for you or this tool. Write to ${RESEARCH_ETHICS_EMAIL} with a short description before you put more time into this application.`,
     )
   } else if (activity === 'unsure') {
     readings.push(
-      `You were not sure whether this is research or program evaluation. The line between them is drawn in TCPS 2 (Chapter 2), and Dalhousie Research Ethics applies it. Write to ${RESEARCH_ETHICS_EMAIL} with a short description and ask. You can keep working here in the meantime.`,
+      `You were not sure whether this is research or program evaluation. The line between them is drawn in TCPS 2 (Chapter 2), and Dalhousie Research Ethics applies it. Dalhousie's ${EVALUATION_GUIDE.title} set out how the three differ. Read them, then write to ${RESEARCH_ETHICS_EMAIL} with a short description and ask. You can keep working here in the meantime.`,
     )
   }
 
@@ -151,11 +164,20 @@ export function submissionReminders(
     title: looksLikeLearner(profile)
       ? 'Your supervisor reviews it first, and is copied when you submit'
       : 'If you are a student or learner: your supervisor',
-    body: 'Students and learners must have their supervisor review and approve the application package before it goes to the Board. Students and postdoctoral fellows must copy their supervisor on the electronic submission. The supervisor also completes the supervisor attestation in section 1.5.',
+    body: `Students and learners must have their supervisor review and approve the application package before it goes to the Board. Students and postdoctoral fellows must copy their supervisor on the electronic submission. The supervisor also completes the supervisor attestation in section 1.5. Dalhousie's guide, ${SUPERVISOR_GUIDE.title}, lists what a supervisor is responsible for and how a supervisor can prepare a student for review.`,
+    link: { href: SUPERVISOR_GUIDE.href, label: `Dalhousie: ${SUPERVISOR_GUIDE.title}` },
   })
 
   for (const reading of triageReadings(answers)) {
-    reminders.push({ key: `triage_${reminders.length}`, title: 'From your opening answers', body: reading })
+    reminders.push({
+      key: `triage_${reminders.length}`,
+      title: 'From your opening answers',
+      body: reading,
+      // Only the reading about the kind of work names the guide.
+      link: reading.includes(EVALUATION_GUIDE.title)
+        ? { href: EVALUATION_GUIDE.href, label: `Dalhousie: ${EVALUATION_GUIDE.title}` }
+        : undefined,
+    })
   }
 
   return reminders
