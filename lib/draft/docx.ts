@@ -9,7 +9,6 @@ import {
   TextRun,
 } from 'docx'
 
-import { PARTICIPANT_CONSENT_DISCLOSURE } from '@/lib/disclosure/text'
 import type { CompanionDocument } from '@/lib/documents/companions'
 import type { SubmissionReminder } from '@/lib/reminders/submission'
 
@@ -123,13 +122,14 @@ export async function renderDocx(draft: DraftPackage): Promise<Buffer> {
       ],
     }),
     paragraphSpacer(),
-    ...disclosureParagraphs(PARTICIPANT_CONSENT_DISCLOSURE),
+    ...disclosureParagraphs(draft.participantDisclosure),
   )
 
   // The appendices this study needs, for the same reason as the block above: the
   // document is what the researcher works from once they have closed the tool,
   // and the consent form and the instrument get written at a desk, not here.
-  children.push(...companionParagraphs(draft.companionDocuments))
+  children.push(...consentDraftParagraphs(draft.consentDraft))
+  children.push(...companionParagraphs(draft.companionDocuments, draft.consentDraft !== null))
   children.push(...reminderParagraphs(draft.reminders))
 
   const document = new Document({
@@ -394,7 +394,10 @@ const NECESSITY_LABELS: Record<CompanionDocument['necessity'], string> = {
  * submission is complete once they exist, and the closing line keeps the
  * Research Ethics Office as the authority on what a given submission needs.
  */
-function companionParagraphs(documents: CompanionDocument[]): Paragraph[] {
+function companionParagraphs(
+  documents: CompanionDocument[],
+  consentDrafted = false,
+): Paragraph[] {
   if (documents.length === 0) return []
 
   const paragraphs: Paragraph[] = [
@@ -408,8 +411,13 @@ function companionParagraphs(documents: CompanionDocument[]): Paragraph[] {
         new TextRun({
           text:
             'This is not part of the application. Section 3 of the form asks for appendices, and ' +
-            'these are the ones your answers point at. Research Ethics Board Assistant does not ' +
-            'write them: the Board reads the wording participants are actually given.',
+            'these are the ones your answers point at. ' +
+            (consentDrafted
+              ? 'A draft of the consent form is printed before this list, for you to adapt. ' +
+                'Research Ethics Board Assistant does not write the others: the Board reads the ' +
+                'wording participants are actually given.'
+              : 'Research Ethics Board Assistant does not write them: the Board reads the ' +
+                'wording participants are actually given.'),
           italics: true,
         }),
       ],
@@ -475,6 +483,100 @@ function companionParagraphs(documents: CompanionDocument[]): Paragraph[] {
  * The steps around the application: registration, the supervisor, deadlines and
  * the form version. Not part of the application, and labelled as such.
  */
+/**
+ * The consent form draft, once the researcher has confirmed it.
+ *
+ * Printed as an appendix to the working document, under a label that says what
+ * it is. The label is not a formality: this is text that ends up in front of a
+ * participant, and the researcher adapting it needs to know it began as a draft
+ * a model wrote from their application.
+ *
+ * The commitments the word search did not find are printed with it. A list that
+ * lives only on a screen is a list nobody has beside them when they edit the
+ * form in Word.
+ */
+function consentDraftParagraphs(consent: DraftPackage['consentDraft']): Paragraph[] {
+  if (!consent) return []
+
+  const origin = consent.aiGenerated
+    ? consent.editedByHuman
+      ? 'It was drafted with AI assistance from your application answers and then edited by you.'
+      : 'It was drafted with AI assistance from your application answers.'
+    : 'It was written by you.'
+
+  const paragraphs: Paragraph[] = [
+    paragraphSpacer(),
+    new Paragraph({
+      text: consent.title,
+      heading: HeadingLevel.HEADING_1,
+      pageBreakBefore: true,
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({
+          text:
+            'This is not part of the application and it is not a finished consent form. ' +
+            origin +
+            ' ' +
+            (consent.templateLabel ? `It follows the ${consent.templateLabel}. ` : '') +
+            'Adapt it, complete every item in square brackets, and check it against the current ' +
+            'template before you submit it. The Board reviews the wording participants are given.',
+          italics: true,
+        }),
+      ],
+    }),
+  ]
+
+  const missing = consent.commitments.filter((check) => !check.found)
+  if (missing.length > 0) {
+    paragraphs.push(
+      paragraphSpacer(),
+      new Paragraph({
+        children: [
+          new TextRun({
+            text:
+              'Your application describes the following, and a word search did not find wording ' +
+              'about it in this draft. Check each one.',
+            bold: true,
+            size: 20,
+          }),
+        ],
+      }),
+    )
+    for (const check of missing) {
+      paragraphs.push(
+        new Paragraph({
+          text: `${check.label} (section ${check.formSection}). You wrote: ${check.said}`,
+          bullet: { level: 0 },
+        }),
+      )
+    }
+  }
+
+  paragraphs.push(paragraphSpacer())
+  for (const line of consent.content.split('\n')) {
+    const text = line.trim()
+    if (text.length === 0) {
+      paragraphs.push(paragraphSpacer())
+      continue
+    }
+    const heading = isConsentHeading(text)
+    paragraphs.push(
+      new Paragraph({
+        children: [new TextRun({ text: text.replace(/^#+\s*/, '').replace(/\*\*/g, ''), bold: heading })],
+      }),
+    )
+  }
+
+  return paragraphs
+}
+
+/** A short line with no closing punctuation, or one the model marked as a heading. */
+function isConsentHeading(line: string): boolean {
+  if (/^#+\s/.test(line) || /^\*\*.+\*\*:?$/.test(line)) return true
+  return line.length <= 70 && !/[.,;:?!\])]$/.test(line) && !/^[-•\[]/.test(line)
+}
+
 function reminderParagraphs(reminders: SubmissionReminder[]): Paragraph[] {
   if (reminders.length === 0) return []
 

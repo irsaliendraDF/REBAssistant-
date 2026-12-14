@@ -6,10 +6,10 @@
  *
  *   (a) The app's own terms. The researcher consents to how the tool uses their
  *       inputs.
- *   (b) The consent form the research team writes. The tool drafts no consent
- *       form; it hands the researcher a paragraph to carry into their own, so
- *       participants are told an AI-assisted system helped prepare the
- *       application behind the study.
+ *   (b) The consent form participants read. The tool hands the researcher a
+ *       paragraph to carry into it, so participants are told an AI-assisted
+ *       system helped prepare the application behind the study, and, where the
+ *       tool drafted the consent form, that it helped draft that too.
  *   (c) The application itself. The Board is told it was prepared with AI
  *       assistance.
  *
@@ -21,6 +21,12 @@
  * said an AI system helped draft "this consent form" and that the team "reviewed
  * and edited the text". The tool drafts no consent form and cannot observe a
  * review, so both statements were removed.
+ *
+ * Version v3-2026-12 followed on 2026-12-14, when the tool began drafting
+ * consent forms. Surface (b) now has two wordings, and which one is shown is
+ * decided from the record of what was drafted, the same way surface (c) is. A
+ * study with no consent draft written by the tool keeps the December 11 text
+ * unchanged. Surface (c) gained a line naming drafted supporting documents.
  *
  * What is written here is limited to what the tool can know. It does not say
  * that anyone reviewed the text, because the tool cannot observe a review, and it
@@ -38,7 +44,7 @@
  * are append-only and record which version each researcher agreed to.
  */
 
-export const DISCLOSURE_VERSION = 'v2-2026-12'
+export const DISCLOSURE_VERSION = 'v3-2026-12'
 
 /** Surface (a). Shown in the app, before the researcher's inputs are used. */
 export const APP_TERMS_DISCLOSURE = `
@@ -55,8 +61,8 @@ What this means:
 `.trim()
 
 /**
- * Surface (b). A paragraph the researcher carries into the consent form they
- * write themselves. The tool drafts no consent form.
+ * Surface (b), where the tool drafted no consent form for the study. A paragraph
+ * the researcher carries into the consent form they write themselves.
  *
  * Limited to what the tool can know: it helped with the application, it is
  * designed not to receive participant information, and the team was told not to
@@ -68,6 +74,26 @@ How this study was prepared: an artificial intelligence system helped the resear
 The AI system was given a description of the study. It is designed not to receive information about you, and the research team was instructed not to enter participants' names, contact details or other identifying information. It is not used to make any decision about you.
 `.trim()
 
+/**
+ * Surface (b), where the tool wrote a first draft of the consent form. Saying
+ * "the research team wrote this consent form" would then be untrue, so this
+ * wording says what happened and leaves responsibility where it is.
+ *
+ * Like the other wording, it states no review. The team's responsibility for the
+ * content is a fact about the team; that someone read the draft is not something
+ * the tool can observe.
+ */
+export const PARTICIPANT_CONSENT_DISCLOSURE_DRAFTED = `
+How this study was prepared: an artificial intelligence system helped the research team draft parts of the research ethics application for this study, and a first draft of this consent form. The research team is responsible for the content of this consent form and of the application.
+
+The AI system was given a description of the study. It is designed not to receive information about you, and the research team was instructed not to enter participants' names, contact details or other identifying information. It is not used to make any decision about you.
+`.trim()
+
+/** Surface (b), chosen from what was actually drafted. */
+export function participantConsentDisclosure(consentFormDrafted: boolean): string {
+  return consentFormDrafted ? PARTICIPANT_CONSENT_DISCLOSURE_DRAFTED : PARTICIPANT_CONSENT_DISCLOSURE
+}
+
 export interface DisclosureFacts {
   /** Form sections whose text was produced with model assistance. */
   aiAssistedSections: string[]
@@ -75,6 +101,12 @@ export interface DisclosureFacts {
   routedSections: string[]
   /** The models that actually produced the AI-assisted text, as recorded on the drafts. */
   modelVersions?: string[]
+  /**
+   * Supporting documents a model drafted, named in plain words, for example
+   * 'consent form'. Listed whether or not the draft travels with the document:
+   * the Board is told what was drafted, not what was attached.
+   */
+  supportingDocuments?: string[]
 }
 
 /**
@@ -87,7 +119,9 @@ export function boardDisclosure(facts: DisclosureFacts): string {
     '',
   ]
 
-  if (facts.aiAssistedSections.length === 0) {
+  const supporting = facts.supportingDocuments ?? []
+
+  if (facts.aiAssistedSections.length === 0 && supporting.length === 0) {
     lines.push(
       'This application was prepared using Research Ethics Board Assistant, a drafting tool. ' +
         'At the time this document was produced, no section of it had been generated by an ' +
@@ -99,7 +133,12 @@ export function boardDisclosure(facts: DisclosureFacts): string {
         'which uses an artificial intelligence model to produce draft text from information ' +
         'supplied by the research team.',
       '',
-      `Sections drafted with AI assistance: ${facts.aiAssistedSections.join(', ')}.`,
+      facts.aiAssistedSections.length > 0
+        ? `Sections drafted with AI assistance: ${facts.aiAssistedSections.join(', ')}.`
+        : 'No section of the application form was drafted with AI assistance.',
+      ...(supporting.length > 0
+        ? ['', `Supporting documents drafted with AI assistance: ${supporting.join(', ')}.`]
+        : []),
       '',
       'The research team confirmed the tool’s reading of the methodology before any drafting ' +
         'took place. The research team is responsible for reviewing all AI-assisted text and for ' +

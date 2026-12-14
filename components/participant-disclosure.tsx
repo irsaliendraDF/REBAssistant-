@@ -1,5 +1,5 @@
 import { acknowledgeParticipantDisclosure } from '@/app/project/[id]/actions'
-import { PARTICIPANT_CONSENT_DISCLOSURE } from '@/lib/disclosure/text'
+import { participantConsentDisclosure } from '@/lib/disclosure/text'
 
 /**
  * Guardrail 8, surface (b).
@@ -16,9 +16,12 @@ import { PARTICIPANT_CONSENT_DISCLOSURE } from '@/lib/disclosure/text'
 export function ParticipantDisclosure({
   projectId,
   acknowledged,
+  consentFormDrafted = false,
 }: {
   projectId: string
   acknowledged: boolean
+  /** True where the tool wrote a draft of the consent form, which changes the wording. */
+  consentFormDrafted?: boolean
 }) {
   return (
     <div className="rounded-lg border border-line bg-white p-5">
@@ -28,13 +31,15 @@ export function ParticipantDisclosure({
       <p className="mt-1 text-xs leading-relaxed text-muted">
         This is not part of the application. Participants have to be told that an AI-assisted system
         was involved in preparing the application for this study, and this is the wording for that.
-        This tool does not write your consent form. It is also included at the end of the downloaded
-        document.
+        {consentFormDrafted
+          ? 'It says that the tool helped draft the consent form, because it did.'
+          : 'This tool has not written a consent form for this study.'}{' '}
+        It is also included at the end of the downloaded document.
       </p>
 
       <div className="mt-3 rounded-md border border-line bg-surface p-4">
         <p className="text-xs leading-relaxed whitespace-pre-wrap text-ink">
-          {PARTICIPANT_CONSENT_DISCLOSURE}
+          {participantConsentDisclosure(consentFormDrafted)}
         </p>
       </div>
 

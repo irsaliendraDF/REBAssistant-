@@ -56,14 +56,21 @@ export function CompanionDocuments({
     )
   }
 
+  // The one document the tool will draft, and only where guardrail 4 allows it.
+  const draftsConsent = documents.some(
+    (document) => document.id === 'consent_form' && !document.routedToHuman,
+  )
+
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-base font-semibold text-ink">Documents to Prepare Alongside This</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
           The application is not the whole submission. These are the appendices your answers point
-          at, each with what it has to contain. Research Ethics Board Assistant does not write them:
-          the Board reads the wording participants are actually given, and that wording is yours.
+          at, each with what it has to contain.{' '}
+          {draftsConsent
+            ? 'Research Ethics Board Assistant can write a first draft of the consent form for you to adapt. It does not write the others: the Board reads the wording participants are actually given, and that wording is yours.'
+            : 'Research Ethics Board Assistant does not write them: the Board reads the wording participants are actually given, and that wording is yours.'}
         </p>
       </div>
 
@@ -103,6 +110,17 @@ export function CompanionDocuments({
             </ul>
 
             <TemplateLine document={document} availability={availability} />
+
+            {document.id === 'consent_form' && !document.routedToHuman ? (
+              <p className="mt-3">
+                <Link
+                  href={`/project/${projectId}/consent`}
+                  className="inline-block rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-forest transition hover:bg-surface-2"
+                >
+                  Open the Consent Form Draft
+                </Link>
+              </p>
+            ) : null}
 
             <p className="mt-3 text-xs text-faint">Appendix: {document.appendix}</p>
           </li>

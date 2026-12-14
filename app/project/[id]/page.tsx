@@ -14,6 +14,7 @@ import { TriageStep } from '@/components/triage-step'
 import { WorkflowProgress } from '@/components/workflow-progress'
 import { hasAnythingToReuse } from '@/lib/profile/tombstone'
 import { getSession } from '@/lib/auth/session'
+import { currentConsentDraft } from '@/lib/consent/supporting'
 import { getStore } from '@/lib/data'
 import {
   suggestCompanionDocuments,
@@ -61,6 +62,14 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
     project.state === 'draft' || project.state === 'gap_analysis' || project.state === 'complete'
   const disclosureAcknowledged = showsParticipantDisclosure
     ? await store.hasConsent(id, 'ai_disclosure_ack')
+    : false
+  // The wording of that paragraph depends on whether the tool drafted the
+  // consent form, so the record of drafts is read wherever it is shown.
+  const consentFormDrafted = showsParticipantDisclosure
+    ? Boolean(
+        currentConsentDraft(project.state === 'draft' ? drafts : await store.listDrafts(id))
+          ?.aiGenerated,
+      )
     : false
 
   // Guardrail 7. Asked once per project, before any of the researcher's saved
@@ -245,7 +254,11 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
       )}
 
       {showsParticipantDisclosure ? (
-        <ParticipantDisclosure projectId={project.id} acknowledged={disclosureAcknowledged} />
+        <ParticipantDisclosure
+          projectId={project.id}
+          acknowledged={disclosureAcknowledged}
+          consentFormDrafted={consentFormDrafted}
+        />
       ) : null}
 
       <p className="border-t border-line pt-6 text-xs leading-relaxed text-muted">

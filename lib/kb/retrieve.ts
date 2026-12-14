@@ -193,3 +193,45 @@ export async function supportingForSection(formSection: string): Promise<Section
   }
   return kept
 }
+
+/**
+ * The full text of one Dalhousie template, by the filename the knowledge base
+ * holds it under.
+ *
+ * Used to draft a consent form under the template's own headings. Null when the
+ * knowledge base cannot be reached or does not hold the file, and the caller
+ * treats null as "do not draft": a consent form written without the template is
+ * a consent form written from a model's memory of what Dalhousie asks for.
+ */
+export async function templateText(filename: string): Promise<string | null> {
+  const supabase = createAdminClient()
+  if (!supabase) return reviewTemplateText(filename)
+
+  const { data, error } = await supabase
+    .from('kb_chunks')
+    .select('content, chunk_index, kb_documents!inner(source_path, doc_type)')
+    .eq('kb_documents.source_path', filename)
+    .eq('kb_documents.doc_type', 'template')
+    .order('chunk_index', { ascending: true })
+
+  if (error || !data || data.length === 0) return null
+  return data.map((row) => row.content as string).join('\n\n')
+}
+
+/**
+ * Review mode only. With no database connected, a template can be read as plain
+ * text from a folder named in REVIEW_TEMPLATE_TEXT_DIR, so the consent draft can
+ * be walked through on a developer's machine. The variable is not set on any
+ * deployment, and with a database connected this is never reached.
+ */
+async function reviewTemplateText(filename: string): Promise<string | null> {
+  const folder = process.env.REVIEW_TEMPLATE_TEXT_DIR
+  if (!folder) return null
+  try {
+    const { readFile } = await import('node:fs/promises')
+    const { basename, join } = await import('node:path')
+    return await readFile(join(folder, `${basename(filename)}.txt`), 'utf8')
+  } catch {
+    return null
+  }
+}
