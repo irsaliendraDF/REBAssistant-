@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "ingest": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts",
-    "ingest:plan": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts -- --plan"
+    "ingest:plan": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts -- --plan",
+    "ingest:preview": "vite-node --config scripts/ingest.config.mts scripts/ingest.ts -- --preview"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",

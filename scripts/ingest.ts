@@ -36,11 +36,34 @@ function loadEnv(): void {
 
 loadEnv()
 
-const { ingestAll, plan } = await import('../lib/kb/ingest')
+const { ingestAll, plan, preview } = await import('../lib/kb/ingest')
 
 const dryRun = process.argv.includes('--plan')
 
-if (dryRun) {
+if (process.argv.includes('--preview')) {
+  // Extracts and splits every new file and prints what would be written. Does
+  // not connect to the database and does not need the service role key.
+  const items = await preview()
+  let rows = 0
+  for (const item of items) {
+    rows += item.chunkCount
+    console.log(
+      [
+        item.error ? 'FAILED' : item.replaces ? 'replace' : 'add',
+        item.docType,
+        `${item.chunkCount} rows`,
+        item.replaces ? `(replaces ${item.replaces.chunkCount} loaded ${item.replaces.ingestedAt.slice(0, 10)})` : '',
+        `${item.sectionsMapped} with a form section`,
+        item.filename,
+        '|',
+        item.error ?? item.firstCitation,
+      ]
+        .filter(Boolean)
+        .join('  '),
+    )
+  }
+  console.log(`\n${items.length} documents, ${rows} rows. Nothing was written.`)
+} else if (dryRun) {
   const planned = await plan()
   console.log(`Scanned ${planned.sourceDir}: ${planned.items.length} files\n`)
   for (const item of planned.items) {
@@ -51,6 +74,9 @@ if (dryRun) {
   const result = await ingestAll()
   console.log(`Ingested ${result.documentsIngested} documents.`)
   console.log(`${result.chunksWritten} chunks written, ${result.sectionsMapped} mapped to a form section.`)
+  for (const old of result.retired) {
+    console.log(`  retired  ${old.filename}, the version loaded ${old.ingestedAt.slice(0, 10)}`)
+  }
   for (const skip of result.skipped) {
     console.log(`  skipped  ${skip.filename}: ${skip.reason}`)
   }

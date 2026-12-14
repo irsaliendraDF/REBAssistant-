@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-08-06T18:17:53.761Z",
+  "updatedAt": "2026-12-14T17:10:48.708Z",
   "documents": [
     {
       "contentHash": "f8735eaa6f66b23be46ee4c4fd2b9e05441193b6292753319fc804fe8e390f08",
@@ -21,49 +21,58 @@
       "ingestedAt": "2026-08-06T18:17:50.700Z"
     },
     {
-      "contentHash": "8f1f6310ddb43bf5289049202eacfc0153530894d950e0088d8dd32a8fd6cc09",
+      "contentHash": "b63c1a4dca3c4b3a155b419d273244e9177bdf0e80d139757d942efc83816a17",
       "filename": "consent-form-data-sharing-repository-future-research.pdf",
       "title": "consent-form-data-sharing-repository-future-research",
       "docType": "template",
       "citationLabel": "Consent form template",
       "chunkCount": 1,
-      "ingestedAt": "2026-08-06T18:17:51.104Z"
+      "ingestedAt": "2026-12-14T17:10:42.383Z"
     },
     {
-      "contentHash": "c44d33dc8597aff0f9f5b2096efc30a641444323b58d4943305a51c4d74a04bb",
+      "contentHash": "ce9ab6c6dcccd7a60a38346e80f2512ca5996c3a34e79f4636ad32073220bbe6",
       "filename": "consent-form-prospective-research-data-collection.pdf",
       "title": "consent-form-prospective-research-data-collection",
       "docType": "template",
       "citationLabel": "Consent form template",
       "chunkCount": 1,
-      "ingestedAt": "2026-08-06T18:17:51.475Z"
+      "ingestedAt": "2026-12-14T17:10:42.971Z"
     },
     {
-      "contentHash": "2f1ba5cef33fe4dd8b3b6929ec5c2c9c11659c52450b1087a56a8ea8e6fffca3",
+      "contentHash": "e066b0f04ea670216d01c8bf98386ef5ac9cb0a1ee560b129b4acefcfa719acc",
       "filename": "consent-form-secondary-personal-records.pdf",
       "title": "consent-form-secondary-personal-records",
       "docType": "template",
       "citationLabel": "Consent form template",
       "chunkCount": 1,
-      "ingestedAt": "2026-08-06T18:17:51.786Z"
+      "ingestedAt": "2026-12-14T17:10:43.481Z"
     },
     {
-      "contentHash": "5e200d6b5e2588c57063762075f67c96e83025b30cb50cd1ef1cef72ee8774f3",
+      "contentHash": "9af6635ddb35bf5f0c0d4f11267cebe470a08fc206b1320d59d93f7399becf60",
       "filename": "consent-form-secondary-research-existing-records.pdf",
       "title": "consent-form-secondary-research-existing-records",
       "docType": "template",
       "citationLabel": "Consent form template",
       "chunkCount": 1,
-      "ingestedAt": "2026-08-06T18:17:52.060Z"
+      "ingestedAt": "2026-12-14T17:10:43.953Z"
     },
     {
-      "contentHash": "a76837d74dccc29f12a47fc425a304981249b98f99824651e3374bc23bc9505f",
+      "contentHash": "8720b9372cfd68b917def9f7cc339eed8fa2ac9a38fc4e8c65621417cb1f86ba",
       "filename": "consent-form-template-online-survey.pdf",
       "title": "consent-form-template-online-survey",
       "docType": "template",
       "citationLabel": "Consent form template",
       "chunkCount": 1,
-      "ingestedAt": "2026-08-06T18:17:52.308Z"
+      "ingestedAt": "2026-12-14T17:10:44.342Z"
+    },
+    {
+      "contentHash": "daea50ee4dd26e225ac517be287ab75a2473a8122cdfce2e484425f638a7471d",
+      "filename": "dalhousie-policy-ethical-conduct-research-involving-humans.pdf",
+      "title": "dalhousie-policy-ethical-conduct-research-involving-humans",
+      "docType": "reference",
+      "citationLabel": "Dalhousie Policy on Ethical Conduct for Research Involving Humans",
+      "chunkCount": 1,
+      "ingestedAt": "2026-12-14T17:10:44.664Z"
     },
     {
       "contentHash": "7f32ba093a4f1828aa5d7932451c8911c3310a5e80e008807411a158a714d85f",
@@ -84,6 +93,51 @@
       "ingestedAt": "2026-08-06T18:17:52.799Z"
     },
     {
+      "contentHash": "c885cfc743fa57d76915830d92219329c5c3a967b29f7c5b451717fc203dea6d",
+      "filename": "guide-electronically-stored-personally-identifiable-research-data.pdf",
+      "title": "guide-electronically-stored-personally-identifiable-research-data",
+      "docType": "reference",
+      "citationLabel": "Protecting Electronically Stored Personally Identifiable Research Data (Dalhousie)",
+      "chunkCount": 1,
+      "ingestedAt": "2026-12-14T17:10:44.939Z"
+    },
+    {
+      "contentHash": "1220894a5e79d87ad102f483014a059c8cebcd9d153f603da0f84c53e0ecc0e2",
+      "filename": "guide-participant-misrepresentation-in-research.pdf",
+      "title": "guide-participant-misrepresentation-in-research",
+      "docType": "reference",
+      "citationLabel": "Participant Misrepresentation in Research (Dalhousie)",
+      "chunkCount": 1,
+      "ingestedAt": "2026-12-14T17:10:45.251Z"
+    },
+    {
+      "contentHash": "93950fc0b7832325c46383f058200681e968b7e95e9fc2cfcf229cda5d6f6029",
+      "filename": "guide-research-program-evaluation-and-quality-improvement.pdf",
+      "title": "guide-research-program-evaluation-and-quality-improvement",
+      "docType": "reference",
+      "citationLabel": "Guidelines for Differentiating among Research, Program Evaluation and Quality Improvement (Dalhousie)",
+      "chunkCount": 1,
+      "ingestedAt": "2026-12-14T17:10:45.636Z"
+    },
+    {
+      "contentHash": "730af77afe7a45df1b016e634b8130a01bd848b06fa9fcf3c12b835e0d5bfe44",
+      "filename": "guide-role-of-the-supervisor.pdf",
+      "title": "guide-role-of-the-supervisor",
+      "docType": "reference",
+      "citationLabel": "The Role of the Supervisor in Research Ethics (Dalhousie)",
+      "chunkCount": 1,
+      "ingestedAt": "2026-12-14T17:10:46.088Z"
+    },
+    {
+      "contentHash": "a7c7608d6e625288f5ee549ee79ab3a2087e6f21bafcb25d9d228a7e888f3c1d",
+      "filename": "guide-unit-level-review.pdf",
+      "title": "guide-unit-level-review",
+      "docType": "reference",
+      "citationLabel": "Reporting of Unit-level Research Ethics Review (Dalhousie)",
+      "chunkCount": 1,
+      "ingestedAt": "2026-12-14T17:10:46.321Z"
+    },
+    {
       "contentHash": "424a67cb838bdcc67515208fc421c38e745721ce333b15536fa07432f8b1c267",
       "filename": "hints-for-research-recruitment-messages.pdf",
       "title": "hints-for-research-recruitment-messages",
@@ -93,13 +147,22 @@
       "ingestedAt": "2026-08-06T18:17:53.131Z"
     },
     {
-      "contentHash": "4ebeb8f5a83d7dacdf5ef3bf6acd64f753f633381dd5d3154dbf5fa3a78c3951",
+      "contentHash": "c3660ff822cacf380e8464a1275d121cc1645af994e2611b1cb328c1810ba6d5",
       "filename": "reb-application-guidelines-for-prospective-research.pdf",
       "title": "reb-application-guidelines-for-prospective-research",
       "docType": "guideline",
       "citationLabel": "Dalhousie Research Ethics Board application guidelines",
       "chunkCount": 20,
-      "ingestedAt": "2026-08-06T18:17:53.761Z"
+      "ingestedAt": "2026-12-14T17:10:46.870Z"
+    },
+    {
+      "contentHash": "4f7508a3e30d6597c2345aa126a3cf316dba88ebb5bd07bd6d8804adfa8256de",
+      "filename": "tcps2-2022-en.pdf",
+      "title": "tcps2-2022-en",
+      "docType": "tcps2",
+      "citationLabel": "TCPS 2 (2022)",
+      "chunkCount": 185,
+      "ingestedAt": "2026-12-14T17:10:48.708Z"
     }
   ]
 }

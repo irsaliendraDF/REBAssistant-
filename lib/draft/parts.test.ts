@@ -10,7 +10,10 @@ import {
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/anthropic/client', () => ({ callModel: vi.fn() }))
-vi.mock('@/lib/kb/retrieve', () => ({ guidanceForSection: vi.fn(async () => []) }))
+vi.mock('@/lib/kb/retrieve', () => ({
+  guidanceForSection: vi.fn(async () => []),
+  supportingForSection: vi.fn(async () => []),
+}))
 
 import { assembleDraft, splitDraft } from './assemble'
 const { questionLayoutInstruction } = await import('./generate')

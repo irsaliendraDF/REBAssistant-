@@ -23,7 +23,20 @@ export const MANIFEST_PATH = 'knowledge-base/manifest.json'
 export const CHUNK_TARGET_CHARS = 1800
 export const CHUNK_OVERLAP_CHARS = 250
 
-export type DocType = 'form' | 'template' | 'guideline' | 'tcps2' | 'test_material' | 'other'
+export type DocType =
+  | 'form'
+  | 'template'
+  | 'guideline'
+  | 'tcps2'
+  /**
+   * Dalhousie guidance that is not written against the form's numbering: the
+   * university policy and the stand-alone guides. Kept apart from 'guideline'
+   * because that type is split and routed by form section number, and a
+   * numbered paragraph in one of these would be mistaken for a form section.
+   */
+  | 'reference'
+  | 'test_material'
+  | 'other'
 
 /**
  * How a filename maps to a document type and a citation label. Matched in order,
@@ -54,7 +67,38 @@ export const DOC_TYPE_RULES: { match: RegExp; docType: DocType; citationLabel: s
     docType: 'guideline',
     citationLabel: 'Recruitment message guidance',
   },
-  { match: /tcps/i, docType: 'tcps2', citationLabel: 'TCPS 2' },
+  { match: /tcps/i, docType: 'tcps2', citationLabel: 'TCPS 2 (2022)' },
+  {
+    match: /policy-ethical-conduct-research-involving-humans/i,
+    docType: 'reference',
+    citationLabel: 'Dalhousie Policy on Ethical Conduct for Research Involving Humans',
+  },
+  {
+    match: /research-program-evaluation-and-quality-improvement/i,
+    docType: 'reference',
+    citationLabel:
+      'Guidelines for Differentiating among Research, Program Evaluation and Quality Improvement (Dalhousie)',
+  },
+  {
+    match: /role-of-the-supervisor/i,
+    docType: 'reference',
+    citationLabel: 'The Role of the Supervisor in Research Ethics (Dalhousie)',
+  },
+  {
+    match: /personally-identifiable-research-data/i,
+    docType: 'reference',
+    citationLabel: 'Protecting Electronically Stored Personally Identifiable Research Data (Dalhousie)',
+  },
+  {
+    match: /unit-level-review/i,
+    docType: 'reference',
+    citationLabel: 'Reporting of Unit-level Research Ethics Review (Dalhousie)',
+  },
+  {
+    match: /participant-misrepresentation/i,
+    docType: 'reference',
+    citationLabel: 'Participant Misrepresentation in Research (Dalhousie)',
+  },
   {
     match: /retrofit|braindump|future\s*civics/i,
     docType: 'test_material',

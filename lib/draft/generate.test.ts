@@ -13,10 +13,11 @@ import type { AnswerMap, Project } from '@/lib/data/types'
 
 const callModel = vi.hoisted(() => vi.fn())
 const guidanceForSection = vi.hoisted(() => vi.fn(async () => []))
+const supportingForSection = vi.hoisted(() => vi.fn(async () => []))
 
 vi.mock('@/lib/anthropic/client', () => ({ callModel }))
 vi.mock('server-only', () => ({}))
-vi.mock('@/lib/kb/retrieve', () => ({ guidanceForSection }))
+vi.mock('@/lib/kb/retrieve', () => ({ guidanceForSection, supportingForSection }))
 
 const { draftSection, sourcesFor } = await import('./generate')
 
@@ -266,6 +267,36 @@ describe('Research Ethics Board guidance in the prompt', () => {
     expect(message.indexOf('Posters in community centres')).toBeLessThan(
       message.indexOf('2.4.1 Describe any third party'),
     )
+  })
+
+  it('sends TCPS 2 passages after the answers, with the instruction not to claim the study meets them', async () => {
+    supportingForSection.mockResolvedValueOnce([
+      {
+        content: 'Article 3.1 a. Consent shall be given voluntarily.',
+        citation: 'TCPS 2 (2022), Article 3.1',
+        docTitle: 'TCPS 2 (2022)',
+      },
+    ] as never)
+    mockSuccess('We will recruit through public notices.')
+
+    await draftSection({ project: project(), answers: ANSWERS, formSection: '2.4' })
+
+    const message = String(callModel.mock.calls.at(-1)![0].messages[0].content)
+    expect(message).toContain('TCPS 2 (2022), Article 3.1:')
+    expect(message).toContain('Consent shall be given voluntarily')
+    expect(message).toMatch(/Do not say, suggest or imply that the study meets/)
+    expect(message.indexOf('Posters in community centres')).toBeLessThan(
+      message.indexOf('Consent shall be given voluntarily'),
+    )
+  })
+
+  it('sends no TCPS 2 block when nothing is loaded for the section', async () => {
+    mockSuccess('We will recruit through public notices.')
+
+    await draftSection({ project: project(), answers: ANSWERS, formSection: '2.4' })
+
+    const message = String(callModel.mock.calls.at(-1)![0].messages[0].content)
+    expect(message).not.toContain('passages from TCPS 2')
   })
 
   it('drafts anyway when the knowledge base is unreachable', async () => {

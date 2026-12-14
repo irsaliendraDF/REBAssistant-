@@ -15,7 +15,7 @@ import {
   toolCoveredNumbers,
 } from '@/lib/form/dalhousie-questions'
 import { GATE_KEYS, allQuestions, isQuestionVisible } from '@/lib/intake/questions'
-import { guidanceForSection } from '@/lib/kb/retrieve'
+import { guidanceForSection, supportingForSection } from '@/lib/kb/retrieve'
 
 /**
  * Model-assisted drafting of one form section.
@@ -145,6 +145,10 @@ export async function draftSection({
   // have.
   const guidance = await guidanceForSection(formSection)
 
+  // The TCPS 2 articles and Dalhousie guidance that bear on this section. Same
+  // standing as the guidance above: useful when present, never required.
+  const supporting = await supportingForSection(formSection)
+
   const result = await callModel({
     purpose: `draft:${formSection}`,
     projectId: project.id,
@@ -178,6 +182,17 @@ export async function draftSection({
                 ...guidance.map(
                   (chunk) => `${chunk.citation ?? chunk.docTitle}:\n${chunk.content}`,
                 ),
+                '',
+              ]
+            : []),
+          ...(supporting.length > 0
+            ? [
+                'The following passages from TCPS 2 and from Dalhousie guidance bear on this section.',
+                'Use them only to see what the section is expected to address and which terms the Board uses.',
+                'Do not say, suggest or imply that the study meets, satisfies or complies with any of them: that is the Board’s decision.',
+                'Do not add anything about the study that the researcher did not say, and do not copy these passages into the section.',
+                '',
+                ...supporting.map((chunk) => `${chunk.citation ?? chunk.docTitle}:\n${chunk.content}`),
                 '',
               ]
             : []),

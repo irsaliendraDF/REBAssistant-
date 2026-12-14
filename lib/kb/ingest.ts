@@ -9,6 +9,7 @@ import { SOURCE_DIR, classify } from './config'
 import { chunkText, detectFormSection } from './chunk'
 import { extractDocument } from './extract'
 import { splitGuidanceBySection } from './sections'
+import { articleCitation, chapterCitation, splitTcpsByArticle } from './tcps'
 import { hashContent } from './hash'
 import { type Manifest, isAlreadyIngested, readManifest, writeManifest } from './manifest'
 
@@ -159,6 +160,8 @@ export interface IngestResult {
   documentsIngested: number
   chunksWritten: number
   sectionsMapped: number
+  /** Older versions removed because a newer file arrived under the same name. */
+  retired: { filename: string; ingestedAt: string }[]
   skipped: { filename: string; reason: string }[]
 }
 
@@ -179,6 +182,7 @@ export async function ingestAll(root = process.cwd()): Promise<IngestResult> {
     documentsIngested: 0,
     chunksWritten: 0,
     sectionsMapped: 0,
+    retired: [],
     skipped: [],
   }
 
@@ -221,6 +225,25 @@ export async function ingestAll(root = process.cwd()): Promise<IngestResult> {
     }
 
     const documentId = (document as { id: string }).id
+
+    // A file that arrives under a name already in the manifest, with different
+    // contents, is a newer version of that document. The older version is
+    // removed, chunks and all, so a researcher is never handed last year's
+    // template beside this year's and retrieval never has two to choose from.
+    const superseded = manifest.documents.filter(
+      (entry) => entry.filename === item.filename && entry.contentHash !== item.contentHash,
+    )
+    for (const old of superseded) {
+      const { error: retireError } = await supabase
+        .from('kb_documents')
+        .delete()
+        .eq('content_hash', old.contentHash)
+      if (retireError) {
+        throw new Error(`Could not retire the older ${item.filename}: ${retireError.message}`)
+      }
+      result.retired.push({ filename: old.filename, ingestedAt: old.ingestedAt })
+    }
+    manifest.documents = manifest.documents.filter((entry) => !superseded.includes(entry))
 
     // Replace rather than append, so re-ingesting a corrected document does not
     // leave the old text alongside the new for retrieval to pick between.
@@ -278,7 +301,36 @@ interface BuiltChunk {
  * else is chunked by size, and a section is attached only where the text names
  * one itself.
  */
-function buildChunks(docType: string, citationLabel: string, text: string): BuiltChunk[] {
+export function buildChunks(docType: string, citationLabel: string, text: string): BuiltChunk[] {
+  // TCPS 2 is stored one article to a row, cited by its number. The text between
+  // articles is kept, cut by size and cited to its chapter. No row carries a form
+  // section: which articles bear on which section is the list in supporting.ts.
+  if (docType === 'tcps2') {
+    const built: BuiltChunk[] = []
+    const partsInChapter = new Map<string, number>()
+    for (const piece of splitTcpsByArticle(text)) {
+      if (piece.kind === 'article' && piece.article) {
+        built.push({ content: piece.text, citation: articleCitation(piece.article) })
+        continue
+      }
+      for (const chunk of chunkText(piece.text)) {
+        const part = (partsInChapter.get(piece.chapter) ?? 0) + 1
+        partsInChapter.set(piece.chapter, part)
+        built.push({ content: chunk.content, citation: chapterCitation(piece.chapter, part) })
+      }
+    }
+    if (built.length > 0) return built
+  }
+
+  // Stand-alone Dalhousie guidance. Its own numbered paragraphs are not form
+  // sections, so none is read off the text.
+  if (docType === 'reference') {
+    return chunkText(text).map((chunk, index) => ({
+      content: chunk.content,
+      citation: `${citationLabel}, part ${index + 1}`,
+    }))
+  }
+
   if (docType === 'guideline') {
     const sections = splitGuidanceBySection(text)
     if (sections.length > 0) {
@@ -299,6 +351,66 @@ function buildChunks(docType: string, citationLabel: string, text: string): Buil
     // the text only where it did not.
     formSection: chunk.formSection ?? detectFormSection(chunk.content),
   }))
+}
+
+/**
+ * What a full ingest would write, worked out by extracting and splitting every
+ * new file, without a database connection. This is the list a maintainer reads
+ * before pasting the service role key.
+ */
+export interface PreviewItem {
+  filename: string
+  docType: string
+  citationLabel: string
+  pageCount: number | null
+  chunkCount: number
+  sectionsMapped: number
+  firstCitation: string
+  /** Set where this file would replace a document already in the manifest. */
+  replaces?: { chunkCount: number; ingestedAt: string }
+  error?: string
+}
+
+export async function preview(root = process.cwd()): Promise<PreviewItem[]> {
+  const sourcePath = resolve(root, SOURCE_DIR)
+  const manifest = await readManifest(root)
+  const planned = await plan(root)
+  const items: PreviewItem[] = []
+
+  for (const item of planned.items) {
+    if (item.status !== 'new') continue
+    const base = {
+      filename: item.filename,
+      docType: item.docType,
+      citationLabel: item.citationLabel,
+    }
+    try {
+      const extracted = await extractDocument(resolve(sourcePath, item.filename))
+      const chunks = buildChunks(item.docType, item.citationLabel, extracted.text)
+      const old = manifest.documents.find(
+        (entry) => entry.filename === item.filename && entry.contentHash !== item.contentHash,
+      )
+      items.push({
+        ...base,
+        pageCount: extracted.pageCount,
+        chunkCount: chunks.length,
+        sectionsMapped: chunks.filter((chunk) => chunk.formSection).length,
+        firstCitation: chunks[0]?.citation ?? '',
+        replaces: old ? { chunkCount: old.chunkCount, ingestedAt: old.ingestedAt } : undefined,
+      })
+    } catch (error) {
+      items.push({
+        ...base,
+        pageCount: null,
+        chunkCount: 0,
+        sectionsMapped: 0,
+        firstCitation: '',
+        error: error instanceof Error ? error.message : 'extraction failed',
+      })
+    }
+  }
+
+  return items
 }
 
 export { readManifest, writeManifest, type Manifest }

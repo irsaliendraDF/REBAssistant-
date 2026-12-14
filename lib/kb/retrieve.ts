@@ -2,6 +2,8 @@ import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
 
+import { SUPPORTING_CHAR_LIMIT, articleCitationsFor, supportingSourcesFor } from './supporting'
+
 /**
  * Retrieval.
  *
@@ -123,4 +125,71 @@ export async function guidanceForSection(
       docTitle: document?.title ?? 'Knowledge base',
     }
   })
+}
+
+/**
+ * TCPS 2 articles and stand-alone Dalhousie guidance for one form section.
+ *
+ * Which sources apply is the list in `supporting.ts`. This only fetches them,
+ * in the order that list gives, and stops adding once the ceiling is reached so
+ * a long article cannot crowd out the researcher's own answers.
+ *
+ * Empty is a normal answer: before TCPS 2 is loaded, for a section with no
+ * entry, or when the knowledge base cannot be reached.
+ */
+export async function supportingForSection(formSection: string): Promise<SectionGuidanceChunk[]> {
+  const sources = supportingSourcesFor(formSection)
+  const citations = articleCitationsFor(formSection)
+  if (citations.length === 0 && sources.documents.length === 0) return []
+
+  const supabase = createAdminClient()
+  if (!supabase) return []
+
+  const found: SectionGuidanceChunk[] = []
+
+  if (citations.length > 0) {
+    const { data, error } = await supabase
+      .from('kb_chunks')
+      .select('content, citation, kb_documents!inner(title, doc_type)')
+      .in('citation', citations)
+      .eq('kb_documents.doc_type', 'tcps2')
+    if (!error) {
+      const rows = (data ?? []) as unknown as { content: string; citation: string }[]
+      // The order of the list, not the order the database returns.
+      for (const citation of citations) {
+        const row = rows.find((candidate) => candidate.citation === citation)
+        if (row) found.push({ content: row.content, citation: row.citation, docTitle: 'TCPS 2 (2022)' })
+      }
+    }
+  }
+
+  if (sources.documents.length > 0) {
+    const { data, error } = await supabase
+      .from('kb_chunks')
+      .select('content, citation, chunk_index, kb_documents!inner(citation_label, doc_type)')
+      .in('kb_documents.citation_label', sources.documents)
+      .eq('kb_documents.doc_type', 'reference')
+      .order('chunk_index', { ascending: true })
+    if (!error) {
+      const rows = (data ?? []) as unknown as {
+        content: string
+        citation: string | null
+        kb_documents: { citation_label: string }
+      }[]
+      for (const label of sources.documents) {
+        for (const row of rows.filter((candidate) => candidate.kb_documents?.citation_label === label)) {
+          found.push({ content: row.content, citation: row.citation, docTitle: label })
+        }
+      }
+    }
+  }
+
+  const kept: SectionGuidanceChunk[] = []
+  let used = 0
+  for (const chunk of found) {
+    if (used + chunk.content.length > SUPPORTING_CHAR_LIMIT) continue
+    kept.push(chunk)
+    used += chunk.content.length
+  }
+  return kept
 }
