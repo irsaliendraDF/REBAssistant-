@@ -16,10 +16,9 @@
  * even its headers. It is listed in `UNCHECKABLE` so every result says so.
  *
  * THE POLICY. Recorded against the address Dalhousie's Research Ethics page
- * links to. On 14 December 2026 the file at that address was 220,987 bytes,
- * dated 4 August 2026. The copy this tool holds is 216,201 bytes and came from
- * a second Dalhousie address, where the file is dated 16 April 2024. The check
- * therefore reports the policy as different until the newer file is loaded.
+ * links to. A second Dalhousie address, ending `ethical-human-research-policy.pdf`,
+ * still holds the version before the amendment of 27 April 2026. Download the
+ * policy from the address in this list and not from that one.
  *
  * WHEN A DOCUMENT IS RELOADED. Update its `bytes` and `lastModified` here in the
  * same change, from `npm run kb:check`, which prints what is published now.
@@ -51,8 +50,8 @@ export const KNOWLEDGE_SOURCES: KnowledgeSource[] = [
     filename: 'dalhousie-policy-ethical-conduct-research-involving-humans.pdf',
     label: 'Dalhousie policy on the ethical conduct of research involving humans',
     url: 'https://www.dal.ca/content/dam/www/about/leadership-and-governance/university-policies/ethical-conduct-research-involving-humans.pdf',
-    bytes: 216201,
-    lastModified: 'Tue, 16 Apr 2024 14:07:39 GMT',
+    bytes: 220987,
+    lastModified: 'Tue, 04 Aug 2026 12:44:20 GMT',
   },
   {
     filename: 'reb-application-guidelines-for-prospective-research.pdf',

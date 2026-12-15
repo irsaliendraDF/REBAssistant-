@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T17:10:48.708Z",
+  "updatedAt": "2026-12-15T13:42:41.400Z",
   "documents": [
     {
       "contentHash": "f8735eaa6f66b23be46ee4c4fd2b9e05441193b6292753319fc804fe8e390f08",
@@ -66,13 +66,13 @@
       "ingestedAt": "2026-12-14T17:10:44.342Z"
     },
     {
-      "contentHash": "daea50ee4dd26e225ac517be287ab75a2473a8122cdfce2e484425f638a7471d",
+      "contentHash": "55846f1c44060d60746efb32dff25ac3ec23bf00037c8ec5990d09ccec5a97dc",
       "filename": "dalhousie-policy-ethical-conduct-research-involving-humans.pdf",
       "title": "dalhousie-policy-ethical-conduct-research-involving-humans",
       "docType": "reference",
       "citationLabel": "Dalhousie Policy on Ethical Conduct for Research Involving Humans",
       "chunkCount": 1,
-      "ingestedAt": "2026-12-14T17:10:44.664Z"
+      "ingestedAt": "2026-12-15T13:42:41.400Z"
     },
     {
       "contentHash": "7f32ba093a4f1828aa5d7932451c8911c3310a5e80e008807411a158a714d85f",
