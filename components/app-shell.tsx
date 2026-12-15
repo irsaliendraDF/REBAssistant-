@@ -40,7 +40,6 @@ export function AppShell({
             <p className="text-sm font-semibold text-forest group-hover:underline group-hover:underline-offset-4">
               Research Ethics Board Assistant
             </p>
-            <p className="text-xs text-muted">Phase 1, Work in Progress</p>
           </a>
 
           <div className="flex items-center gap-4">

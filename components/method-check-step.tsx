@@ -88,9 +88,9 @@ export function MethodCheckStep({
 
             <div className="flex flex-wrap items-start justify-between gap-3">
               <p className="font-mono text-xs text-faint">
-                Section {item.formSection ?? '—'}
+                {item.formSection ? `Section ${item.formSection}` : 'General'}
               </p>
-              <ResponseBadge response={item.response} />
+              <ResponseText response={item.response} />
             </div>
 
             <div className="space-y-1 text-sm leading-relaxed text-ink">
@@ -160,7 +160,7 @@ export function MethodCheckStep({
                 type="submit"
                 name="intent"
                 value="reject"
-                className="rounded-md border border-alert/40 px-4 py-2 text-sm font-medium text-alert transition hover:bg-alert-soft"
+                className="rounded-md border border-line px-4 py-2 text-sm font-medium text-muted transition hover:bg-surface-2"
               >
                 This Is Wrong, Take Me Back
               </button>
@@ -188,14 +188,7 @@ export function MethodCheckStep({
   )
 }
 
-function ResponseBadge({ response }: { response: MethodInterpretation['response'] }) {
-  const styles: Record<MethodInterpretation['response'], string> = {
-    pending: 'bg-surface-2 text-muted',
-    confirmed: 'bg-forest text-white',
-    altered: 'bg-lime-soft text-ink',
-    rejected: 'bg-alert-soft text-alert',
-  }
-
+function ResponseText({ response }: { response: MethodInterpretation['response'] }) {
   const labels: Record<MethodInterpretation['response'], string> = {
     pending: 'Not reviewed yet',
     confirmed: 'Confirmed',
@@ -204,7 +197,9 @@ function ResponseBadge({ response }: { response: MethodInterpretation['response'
   }
 
   return (
-    <span className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${styles[response]}`}>
+    <span
+      className={`text-xs ${response === 'pending' ? 'text-muted' : 'font-medium text-ink'}`}
+    >
       {labels[response]}
     </span>
   )

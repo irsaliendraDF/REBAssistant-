@@ -82,6 +82,20 @@ const RESPONSE_SCHEMA = {
   additionalProperties: false,
 } as const
 
+/**
+ * The AI service failed while the reading was being built.
+ *
+ * Thrown rather than answered with the rule-derived summary. That summary is a
+ * weaker check, and swapping it in because of a passing outage would lower the
+ * check without the researcher being told.
+ */
+export class MethodReadingUnavailableError extends Error {
+  constructor() {
+    super('The AI service did not answer, so the method reading was not built.')
+    this.name = 'MethodReadingUnavailableError'
+  }
+}
+
 export interface InterpretInput {
   project: Project
   answers: AnswerMap
@@ -138,6 +152,10 @@ export async function interpretMethodology({
       },
     ],
   })
+
+  if (!result.ok && result.reason === 'model_unavailable') {
+    throw new MethodReadingUnavailableError()
+  }
 
   // A refusal is not an error the researcher should be shown here. The redaction
   // gate refusing means their answers held something that must not be sent, and

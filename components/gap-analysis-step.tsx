@@ -18,6 +18,10 @@ import { countBySeverity, type GapFinding, type GapSeverity } from '@/lib/gaps/a
  * how people actually work through a list this long. Filtering is a query
  * parameter rather than client state, so a filtered view survives a reload, can
  * be left open in a tab, and can be sent to a supervisor as a link.
+ *
+ * Findings are grouped under a heading per kind, so the kind is said once rather
+ * than on every finding. The section number is text, not a link: answers can
+ * only be changed in intake, and a link from here had nowhere to go.
  */
 
 const SEVERITY_ORDER: GapSeverity[] = ['missing', 'worth_reviewing', 'thin']
@@ -28,9 +32,9 @@ const FILTER_LABELS: Record<GapSeverity, string> = {
   thin: 'brief',
 }
 
-const BADGE_LABELS: Record<GapSeverity, string> = {
-  missing: 'Not complete',
-  worth_reviewing: 'Worth reviewing',
+const GROUP_HEADINGS: Record<GapSeverity, string> = {
+  missing: 'Not Complete',
+  worth_reviewing: 'Worth Reviewing',
   thin: 'Brief',
 }
 
@@ -72,15 +76,15 @@ export function GapAnalysisStep({
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <FilterPill
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <FilterLink
               projectId={projectId}
               label="all findings"
               value={findings.length}
               active={activeSeverity === undefined}
             />
             {SEVERITY_ORDER.map((severity) => (
-              <FilterPill
+              <FilterLink
                 key={severity}
                 projectId={projectId}
                 severity={severity}
@@ -98,38 +102,40 @@ export function GapAnalysisStep({
               </p>
             </div>
           ) : (
-            <ul className="space-y-3">
-              {visible.map((finding, index) => (
-                <li key={index} className="rounded-lg border border-line bg-white p-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SeverityBadge severity={finding.severity} />
-                    {finding.formSection ? (
-                      <Link
-                        href={`/project/${projectId}?section=${encodeURIComponent(finding.formSection)}`}
-                        className="font-mono text-xs text-muted underline-offset-4 hover:underline"
-                      >
-                        Section {finding.formSection}
-                      </Link>
-                    ) : null}
-                  </div>
-
-                  <p className="mt-2 text-sm leading-relaxed text-ink">{finding.finding}</p>
-
-                  {finding.tcps2Reference ? (
-                    <p className="mt-2 text-xs text-muted">{finding.tcps2Reference}</p>
-                  ) : null}
-
-                  {finding.principles.length > 0 ? (
-                    <p className="mt-1 text-xs text-muted">
-                      {finding.principles.length === 1
-                        ? 'TCPS 2 core principle: '
-                        : 'TCPS 2 core principles: '}
-                      {finding.principles.join(', ')}
-                    </p>
-                  ) : null}
-                </li>
+            <div className="space-y-8">
+              {SEVERITY_ORDER.filter((severity) =>
+                visible.some((finding) => finding.severity === severity),
+              ).map((severity) => (
+                <section key={severity}>
+                  <h2 className="text-base font-semibold text-ink">{GROUP_HEADINGS[severity]}</h2>
+                  <ul className="mt-3 divide-y divide-line border-t border-line">
+                    {visible
+                      .filter((finding) => finding.severity === severity)
+                      .map((finding, index) => (
+                        <li key={index} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
+                          <p className="text-sm leading-relaxed text-muted sm:w-24 sm:shrink-0">
+                            {finding.formSection ? `Section ${finding.formSection}` : 'General'}
+                          </p>
+                          <div className="min-w-0">
+                            <p className="text-sm leading-relaxed text-ink">{finding.finding}</p>
+                            {finding.tcps2Reference ? (
+                              <p className="mt-1 text-xs text-muted">{finding.tcps2Reference}</p>
+                            ) : null}
+                            {finding.principles.length > 0 ? (
+                              <p className="mt-1 text-xs text-muted">
+                                {finding.principles.length === 1
+                                  ? 'TCPS 2 core principle: '
+                                  : 'TCPS 2 core principles: '}
+                                {finding.principles.join(', ')}
+                              </p>
+                            ) : null}
+                          </div>
+                        </li>
+                      ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
+            </div>
           )}
         </>
       )}
@@ -152,7 +158,7 @@ export function GapAnalysisStep({
   )
 }
 
-function FilterPill({
+function FilterLink({
   projectId,
   severity,
   label,
@@ -171,28 +177,13 @@ function FilterPill({
     <Link
       href={href}
       aria-current={active ? 'true' : undefined}
-      className={[
-        'rounded-full border px-3 py-1.5 transition',
+      className={
         active
-          ? 'border-forest bg-forest font-medium text-white'
-          : 'border-line bg-white text-muted hover:border-forest hover:text-ink',
-      ].join(' ')}
+          ? 'font-medium text-ink underline decoration-forest decoration-2 underline-offset-8'
+          : 'text-muted underline-offset-8 hover:text-ink hover:underline'
+      }
     >
-      <span className={active ? '' : 'font-medium text-ink'}>{value}</span> {label}
+      {value} {label}
     </Link>
-  )
-}
-
-function SeverityBadge({ severity }: { severity: GapSeverity }) {
-  const styles: Record<GapSeverity, string> = {
-    missing: 'bg-alert-soft text-alert',
-    worth_reviewing: 'bg-lime-soft text-ink',
-    thin: 'bg-surface-2 text-muted',
-  }
-
-  return (
-    <span className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${styles[severity]}`}>
-      {BADGE_LABELS[severity]}
-    </span>
   )
 }

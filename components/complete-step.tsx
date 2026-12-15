@@ -52,16 +52,16 @@ export function CompleteStep({
 
       {reminders.length > 0 ? (
         <div>
-          <h2 className="text-sm font-medium text-ink">Before You Submit</h2>
-          <p className="mt-1 text-xs leading-relaxed text-muted">
+          <h2 className="text-base font-semibold text-ink">Before You Submit</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
             Reminders drawn from the Dalhousie form, its instructions and the Research Ethics web
             page. They are also printed at the end of the download.
           </p>
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-4 divide-y divide-line border-y border-line">
             {reminders.map((reminder) => (
-              <li key={reminder.key} className="rounded-lg border border-line bg-white p-5">
+              <li key={reminder.key} className="py-5">
                 <p className="text-sm font-medium text-ink">{reminder.title}</p>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{reminder.body}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{reminder.body}</p>
                 {reminder.link ? (
                   <a
                     href={reminder.link.href}

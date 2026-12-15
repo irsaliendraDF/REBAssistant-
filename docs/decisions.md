@@ -158,6 +158,21 @@ convention carries meaning a green palette cannot replace.
 weeks. Brand presence is limited to the rule across the top, the wordmark, and
 primary actions.
 
+**Status is written in plain words, not coloured labels.** Until December 2026
+every section, finding and document carried a coloured pill. Most rows on a
+screen carried the same one, so the colour distinguished nothing. Findings are
+now grouped under one heading per kind. The word "AI-assisted" stays on every
+drafted section, because guardrails 5 and 8 depend on it being visible.
+
+**An AI service failure is an outcome with a message, not an exception.**
+`callModel` returns `model_unavailable` when the service cannot be reached or
+answers with an error. At the method check the project stays in intake and the
+checkpoint says so. The rule-derived summary is not substituted, because that
+would weaken the check without telling the researcher.
+
+**Section numbers link only from intake.** Answers can only be changed there. At
+later stages the number is text.
+
 **Drafting is a button per section, not one button that writes the
 application.** Guardrail 3 is the reason, but the interface benefits either way:
 a researcher who drafts 2.3, reads it, and rewrites half of it has learned what

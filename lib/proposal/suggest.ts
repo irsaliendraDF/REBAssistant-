@@ -30,6 +30,7 @@ export type ProposalRefusal =
   | 'too_long'
   | 'refused_by_redaction_gate'
   | 'declined_by_model'
+  | 'model_unavailable'
   | 'unreadable_reply'
 
 export type ProposalResult =
@@ -173,10 +174,7 @@ export async function suggestFromProposal({
   if (!result.ok) {
     return {
       ok: false,
-      reason:
-        result.reason === 'refused_by_redaction_gate'
-          ? 'refused_by_redaction_gate'
-          : 'declined_by_model',
+      reason: result.reason,
       message: result.message,
     }
   }

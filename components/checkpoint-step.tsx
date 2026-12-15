@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { confirmCheckpoint } from '@/app/project/[id]/actions'
+import { SubmitButton } from '@/components/submit-button'
 import { checkpointStageLabels, type CheckpointSummary } from '@/lib/workflow/checkpoints'
 
 /**
@@ -47,7 +48,9 @@ export function CheckpointStep({
           {captured.map((item, index) => (
             <li key={index} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:gap-6">
               <div className="sm:w-64 sm:shrink-0">
-                {item.formSection ? (
+                {/* Only intake opens a section by address. At a later stage the
+                    same link reloads the page the researcher is already on. */}
+                {item.formSection && definition.from === 'intake' ? (
                   <Link
                     href={`/project/${projectId}?section=${encodeURIComponent(item.formSection)}`}
                     className="text-sm font-medium text-ink underline-offset-4 hover:underline"
@@ -104,13 +107,17 @@ export function CheckpointStep({
           <form action={confirmCheckpoint}>
             <input type="hidden" name="projectId" value={projectId} />
             <input type="hidden" name="checkpoint" value={definition.id} />
-            <button
-              type="submit"
+            <SubmitButton
               disabled={blocked}
-              className="rounded-md bg-forest px-4 py-2.5 text-sm font-medium text-white transition hover:bg-forest-dark disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint"
+              pendingLabel={
+                definition.to === 'method_check'
+                  ? 'Building the Reading. This Can Take a Minute.'
+                  : 'Saving.'
+              }
+              className="rounded-md bg-forest px-4 py-2.5 text-sm font-medium text-white transition hover:bg-forest-dark"
             >
               {definition.confirmLabel}
-            </button>
+            </SubmitButton>
           </form>
 
           <Link

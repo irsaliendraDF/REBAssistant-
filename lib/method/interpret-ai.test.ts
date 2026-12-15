@@ -21,7 +21,7 @@ vi.mock('@/lib/env', () => ({
   },
 }))
 
-const { interpretMethodology } = await import('./interpret-ai')
+const { MethodReadingUnavailableError, interpretMethodology } = await import('./interpret-ai')
 
 const NOW = '2026-08-05T12:00:00.000Z'
 
@@ -112,6 +112,19 @@ describe('interpretMethodology', () => {
 
     expect(result.length).toBeGreaterThan(0)
     expect(result.every((item) => item.modelVersion === null)).toBe(true)
+  })
+
+  it('does not swap in the weaker summary when the AI service fails', async () => {
+    configured.value = true
+    callModel.mockResolvedValueOnce({
+      ok: false,
+      reason: 'model_unavailable',
+      message: 'The AI service did not answer.',
+    })
+
+    await expect(
+      interpretMethodology({ project: project(), answers: ANSWERS }),
+    ).rejects.toThrow(MethodReadingUnavailableError)
   })
 
   it('falls back when the response cannot be parsed', async () => {

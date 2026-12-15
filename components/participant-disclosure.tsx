@@ -30,7 +30,7 @@ export function ParticipantDisclosure({
       </p>
       <p className="mt-1 text-xs leading-relaxed text-muted">
         This is not part of the application. Participants have to be told that an AI-assisted system
-        was involved in preparing the application for this study, and this is the wording for that.
+        was involved in preparing the application for this study, and this is the wording for that.{' '}
         {consentFormDrafted
           ? 'It says that the tool helped draft the consent form, because it did.'
           : 'This tool has not written a consent form for this study.'}{' '}

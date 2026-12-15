@@ -320,7 +320,7 @@ The cost is that unusual wording may fall outside a fixed mapping. If test users
 ```
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 500 tests
+npm test             # 502 tests
 npm run build
 npm run ingest:plan  # shows what ingestion would do, changes nothing
 npm run ingest:preview  # lists every row a load would write, changes nothing

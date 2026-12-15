@@ -32,6 +32,7 @@ export type SupportingRefusal =
   | 'template_unavailable'
   | 'refused_by_redaction_gate'
   | 'declined_by_model'
+  | 'model_unavailable'
 
 export type SupportingDraftResult =
   | {
@@ -294,10 +295,7 @@ export async function draftSupporting({
   if (!result.ok) {
     return {
       ok: false,
-      reason:
-        result.reason === 'refused_by_redaction_gate'
-          ? 'refused_by_redaction_gate'
-          : 'declined_by_model',
+      reason: result.reason,
       message: result.message,
     }
   }

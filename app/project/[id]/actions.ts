@@ -18,7 +18,7 @@ import {
   visibleSections,
 } from '@/lib/intake/questions'
 import { allResolved, hasRejection } from '@/lib/method/interpret'
-import { interpretMethodology } from '@/lib/method/interpret-ai'
+import { MethodReadingUnavailableError, interpretMethodology } from '@/lib/method/interpret-ai'
 import {
   TOMBSTONE_CONSENT_VERSION,
   filledFields,
@@ -479,11 +479,20 @@ export async function confirmCheckpoint(formData: FormData) {
   // round that the researcher sent back. Model-reasoned where the model is
   // available, rule-derived where it is not: `interpretMethodology` decides, and
   // `modelVersion` records which of the two the researcher was shown.
+  //
+  // If the AI service fails, the project stays where it is and the checkpoint
+  // says so. Nothing has been written by this point.
   if (definition.to === 'method_check') {
-    await store.replaceInterpretations(
-      projectId,
-      await interpretMethodology({ project, answers, userId: session.userId }),
-    )
+    const readings = await interpretMethodology({
+      project,
+      answers,
+      userId: session.userId,
+    }).catch((cause: unknown) => {
+      if (cause instanceof MethodReadingUnavailableError) return null
+      throw cause
+    })
+    if (!readings) redirect(`${checkpointUrl(projectId, definition.id)}&readingFailed=1`)
+    await store.replaceInterpretations(projectId, readings)
   }
 
   const reason =

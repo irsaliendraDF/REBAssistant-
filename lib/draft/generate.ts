@@ -34,6 +34,8 @@ export type DraftRefusal =
   | 'refused_by_redaction_gate'
   /** The model declined. */
   | 'declined_by_model'
+  /** The AI service could not be reached, or answered with an error. */
+  | 'model_unavailable'
 
 export type SectionDraftResult =
   | {
@@ -206,10 +208,7 @@ export async function draftSection({
   if (!result.ok) {
     return {
       ok: false,
-      reason:
-        result.reason === 'refused_by_redaction_gate'
-          ? 'refused_by_redaction_gate'
-          : 'declined_by_model',
+      reason: result.reason,
       message: result.message,
     }
   }

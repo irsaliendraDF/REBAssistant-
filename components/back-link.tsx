@@ -4,9 +4,10 @@ import Link from 'next/link'
 /**
  * The way out of a screen.
  *
- * Styled as a real control rather than faint small print. It was previously
- * extra-small muted text, which technically existed and practically did not:
- * people could not find it, which is the same as it not being there.
+ * Full-size text in the brand green with an arrow, and no box. It was once
+ * extra-small muted text, which people could not find. It then became a bordered
+ * button, and with two of them on every step they competed with the action the
+ * screen is for.
  *
  * Two versions with one appearance. Leaving a page is a link; stepping back
  * through the workflow is a form submission, because it writes a state change
@@ -16,7 +17,7 @@ import Link from 'next/link'
  */
 
 const CONTROL_CLASSES =
-  'inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-forest transition hover:border-forest hover:bg-surface-2'
+  'inline-flex items-center gap-2 py-1 text-sm font-medium text-forest underline-offset-4 hover:underline'
 
 function BackArrow() {
   return (

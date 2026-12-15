@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 
 import { BackLink } from '@/components/back-link'
+import { SubmitButton } from '@/components/submit-button'
 import { getSession } from '@/lib/auth/session'
 import { getStore } from '@/lib/data'
 import { isAnthropicConfigured } from '@/lib/env'
@@ -197,12 +198,12 @@ export default async function SupportingDraftPage(
                 <form action={draftSupportingWithAi} className="mt-4">
                   <input type="hidden" name="projectId" value={project.id} />
                   <input type="hidden" name="kind" value={kind} />
-                  <button
-                    type="submit"
+                  <SubmitButton
+                    pendingLabel="Drafting. This Can Take a Minute."
                     className="rounded-md bg-forest px-4 py-2.5 text-sm font-medium text-white transition hover:bg-forest-dark"
                   >
                     {words.draftButton}
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : (
                 <p className="mt-4 text-xs leading-relaxed text-muted">
@@ -212,31 +213,22 @@ export default async function SupportingDraftPage(
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                    draft.aiGenerated ? 'bg-forest text-white' : 'bg-surface-2 text-muted'
-                  }`}
-                >
-                  {draft.aiGenerated ? 'AI-assisted draft' : 'Written by you'}
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                    confirmed ? 'bg-lime-soft text-ink' : 'bg-alert-soft text-alert'
-                  }`}
-                >
-                  {confirmed ? 'Confirmed, in the download' : 'Not confirmed, not in the download'}
-                </span>
-                <span className="text-xs text-faint">
-                  Version {draft.version}. {follows}
-                </span>
-              </div>
+              <p className="text-sm leading-relaxed text-muted">
+                <span className="font-medium text-ink">
+                  {draft.aiGenerated ? 'AI-assisted draft' : 'Written by you'}, version{' '}
+                  {draft.version}.
+                </span>{' '}
+                {confirmed
+                  ? 'Confirmed, so it is in the download.'
+                  : 'Not confirmed, so it is not in the download.'}{' '}
+                {follows}
+              </p>
 
               <form action={saveSupportingEdit} className="space-y-2">
                 <input type="hidden" name="projectId" value={project.id} />
                 <input type="hidden" name="kind" value={kind} />
                 <label htmlFor="supporting-draft" className="block text-sm font-medium text-ink">
-                  The Draft. Edit It Freely: What Participants Read Is Yours.
+                  Your Draft
                 </label>
                 {markers > 0 ? (
                   <p className="text-xs leading-relaxed text-muted">
@@ -280,16 +272,13 @@ export default async function SupportingDraftPage(
                 ) : null}
 
                 {missing.length > 0 ? (
-                  <ul className="mt-4 space-y-3">
+                  <ul className="mt-4 divide-y divide-line border-y border-line">
                     {missing.map((check) => (
-                      <li
-                        key={check.id}
-                        className="rounded-md border border-alert/40 bg-alert-soft px-4 py-3"
-                      >
-                        <p className="text-xs font-medium text-alert">
+                      <li key={check.id} className="py-3">
+                        <p className="text-xs font-medium text-ink">
                           No wording found: {check.label} (section {check.formSection})
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed whitespace-pre-wrap text-ink">
+                        <p className="mt-1 text-xs leading-relaxed whitespace-pre-wrap text-muted">
                           {check.said}
                         </p>
                       </li>
@@ -333,7 +322,7 @@ export default async function SupportingDraftPage(
                       the document. It does not say the document is finished or acceptable to the
                       Board.
                       {missing.length > 0
-                        ? ' The items marked above are printed with it, so they are in front of you when you edit it.'
+                        ? ' The items listed above are printed with it, so they are in front of you when you edit it.'
                         : ''}
                     </p>
                     <form action={confirmSupportingDraft} className="mt-4">
@@ -355,12 +344,12 @@ export default async function SupportingDraftPage(
                 <form action={draftSupportingWithAi}>
                   <input type="hidden" name="projectId" value={project.id} />
                   <input type="hidden" name="kind" value={kind} />
-                  <button
-                    type="submit"
+                  <SubmitButton
+                    pendingLabel="Drafting. This Can Take a Minute."
                     className="rounded-md border border-line bg-white px-3 py-2 text-xs font-medium text-muted transition hover:bg-surface-2"
                   >
                     Draft It Again From My Answers
-                  </button>
+                  </SubmitButton>
                   <span className="ml-3 text-xs text-faint">
                     This replaces the text above, including your edits.
                   </span>
@@ -405,6 +394,8 @@ function failureMessage(reason: string, words: Wording): string {
       return `${notDrafted} Your answers contain something the tool will not send to the AI model, such as a health number or a Social Insurance Number. Remove it from your answers and try again.`
     case 'declined_by_model':
       return `The AI model declined to draft ${words.thing}. That can happen with legitimate research that discusses risk or harm. Write it from the Dalhousie document, or rephrase the underlying answers and try again.`
+    case 'model_unavailable':
+      return `${notDrafted} The AI service did not answer. Wait a few minutes and try again.`
     case 'empty_edit':
       return 'Nothing was saved, because the text was empty.'
     case 'stale':

@@ -77,6 +77,12 @@ export type ModelCallResult =
       /** The policy category, where the API supplies one. */
       category: string | null
     }
+  | {
+      ok: false
+      /** The service could not be reached, or answered with an error. */
+      reason: 'model_unavailable'
+      message: string
+    }
 
 export async function callModel(input: ModelCallInput): Promise<ModelCallResult> {
   // The gate runs first, before any configuration check, so that a missing API
@@ -108,7 +114,7 @@ export async function callModel(input: ModelCallInput): Promise<ModelCallResult>
 
   const [system, ...contents] = gate.texts
 
-  const response = await anthropic().beta.messages.create({
+  const request = anthropic().beta.messages.create({
     model: env.anthropic.model,
     max_tokens: input.maxTokens ?? 8000,
     // Thinking is on by default on this model. Left unset deliberately rather
@@ -133,6 +139,28 @@ export async function callModel(input: ModelCallInput): Promise<ModelCallResult>
       content: contents[index],
     })),
   })
+
+  let response: Awaited<typeof request>
+  try {
+    response = await request
+  } catch (cause) {
+    // Only the service's own failures, which include not reaching it at all.
+    // Anything else is a fault in this code and should surface as one.
+    if (!(cause instanceof Anthropic.APIError)) throw cause
+
+    // Status and request id only. The error text can quote the request.
+    console.error('[anthropic] call failed', {
+      purpose: input.purpose,
+      status: cause.status ?? 'no response',
+      requestId: cause.requestID ?? null,
+    })
+
+    return {
+      ok: false,
+      reason: 'model_unavailable',
+      message: 'The AI service did not answer. Nothing was changed. Wait a few minutes and try again.',
+    }
+  }
 
   // Checked before reading content. On a decline `content` is empty or partial,
   // and indexing into it would throw or return a truncated draft as if it were

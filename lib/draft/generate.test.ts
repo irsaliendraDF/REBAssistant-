@@ -244,6 +244,24 @@ describe('the request itself', () => {
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.reason).toBe('declined_by_model')
   })
+
+  it('reports an AI service failure as a failure, not as the model declining', async () => {
+    callModel.mockClear()
+    callModel.mockResolvedValueOnce({
+      ok: false,
+      reason: 'model_unavailable',
+      message: 'The AI service did not answer.',
+    })
+
+    const result = await draftSection({
+      project: project(),
+      answers: ANSWERS,
+      formSection: '2.9',
+    })
+
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.reason).toBe('model_unavailable')
+  })
 })
 
 describe('Research Ethics Board guidance in the prompt', () => {

@@ -194,6 +194,14 @@ export default async function ProjectPage(props: PageProps<'/project/[id]'>) {
         </p>
       ) : null}
 
+      {checkpoint && readOne(search.readingFailed) ? (
+        <p className="rounded-md border border-alert/40 bg-alert-soft px-4 py-3 text-xs leading-relaxed text-alert">
+          The method reading was not built, because the AI service did not answer. Your answers are
+          saved and nothing has moved forward. Wait a few minutes, then use the button below to try
+          again.
+        </p>
+      ) : null}
+
       {missing.length > 0 ? (
         <p className="rounded-md border border-alert/40 bg-alert-soft px-4 py-3 text-xs leading-relaxed text-alert">
           {missing.length === 1
@@ -320,6 +328,8 @@ function draftRefusalMessage(reason: string | undefined): string {
       return 'Your answers appear to contain information that must never be sent to an AI model, such as a health card number, Social Insurance Number or date of birth. Remove it from your answers and try again. Nothing was sent.'
     case 'declined_by_model':
       return 'The model declined to write it. If the section is unusual or sensitive, write it yourself and speak with the Research Ethics Office.'
+    case 'model_unavailable':
+      return 'The AI service did not answer. Nothing was changed. Wait a few minutes and try again.'
     case 'empty_edit':
       return 'The edit was empty, so the existing draft has been left as it was.'
     default:

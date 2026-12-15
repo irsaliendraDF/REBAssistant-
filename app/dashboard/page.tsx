@@ -90,9 +90,7 @@ export default async function DashboardPage() {
                     {STATE_DEFINITIONS[project.state].label}
                     {project.involvesIndigenousResearch ||
                     project.involvesCommunityEngagedResearch ? (
-                      <span className="ml-2 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-muted">
-                        Some sections routed to a person
-                      </span>
+                      <>. Some sections go to a person.</>
                     ) : null}
                   </p>
                 </div>

@@ -28,12 +28,6 @@ const NECESSITY_LABELS: Record<Necessity, string> = {
   consider: 'Worth considering',
 }
 
-const NECESSITY_STYLES: Record<Necessity, string> = {
-  required: 'bg-alert-soft text-alert',
-  likely: 'bg-lime-soft text-ink',
-  consider: 'bg-surface-2 text-muted',
-}
-
 export function CompanionDocuments({
   projectId,
   documents,
@@ -76,32 +70,20 @@ export function CompanionDocuments({
         </p>
       </div>
 
-      <ul className="space-y-3">
+      <ul className="divide-y divide-line border-t border-line">
         {documents.map((document) => (
-          <li key={document.id} className="rounded-lg border border-line bg-white p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${NECESSITY_STYLES[document.necessity]}`}
-              >
-                {NECESSITY_LABELS[document.necessity]}
-              </span>
-              {document.formSection ? (
-                <Link
-                  href={`/project/${projectId}?section=${encodeURIComponent(document.formSection)}`}
-                  className="font-mono text-xs text-muted underline-offset-4 hover:underline"
-                >
-                  Section {document.formSection}
-                </Link>
-              ) : null}
-              {document.routedToHuman ? (
-                <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[10px] font-medium text-muted">
-                  Not drafted by this tool
-                </span>
-              ) : null}
-            </div>
-
-            <h3 className="mt-3 text-sm font-medium text-ink">{document.title}</h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{document.why}</p>
+          <li key={document.id} className="py-6">
+            <h3 className="text-sm font-medium text-ink">{document.title}</h3>
+            <p className="mt-1 text-xs text-muted">
+              {[
+                NECESSITY_LABELS[document.necessity],
+                document.formSection ? `Section ${document.formSection}` : null,
+                document.routedToHuman ? 'Not drafted by this tool' : null,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{document.why}</p>
 
             <ul className="mt-3 space-y-1.5 border-l-2 border-line pl-4">
               {document.checklist.map((line, index) => (

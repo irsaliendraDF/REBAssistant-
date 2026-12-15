@@ -1,4 +1,5 @@
 import { advanceWorkflow, draftSectionWithAi, saveSectionEdit } from '@/app/project/[id]/actions'
+import { SubmitButton } from '@/components/submit-button'
 import type { DraftPackage, DraftSection } from '@/lib/draft/assemble'
 
 /**
@@ -101,19 +102,31 @@ function SectionRow({
 
   const hasContent = section.content.trim().length > 0
 
+  // The status already says that only the answers are there. Repeating it as a
+  // sentence under every title made ten rows say the same thing twice.
+  const showNote =
+    Boolean(section.note) &&
+    (section.status !== 'awaiting_drafting' || section.blockedFromDrafting)
+
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-4 px-5 py-3 transition hover:bg-surface-2">
         <span className="w-10 shrink-0 font-mono text-xs leading-5 text-faint">
           {section.number}
         </span>
-        <span className="flex-1 text-sm text-ink">
-          {section.title}
-          {section.note ? (
-            <span className="mt-0.5 block text-xs leading-relaxed text-muted">{section.note}</span>
-          ) : null}
+        {/* Beside the title on a wide screen, under it on a phone, where a
+            second column left the note a few words wide. */}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:gap-4">
+          <span className="flex-1 text-sm text-ink">
+            {section.title}
+            {showNote ? (
+              <span className="mt-0.5 block text-xs leading-relaxed text-muted">
+                {section.note}
+              </span>
+            ) : null}
+          </span>
+          <StatusText status={section.status} />
         </span>
-        <StatusBadge status={section.status} />
         <span
           aria-hidden
           className="shrink-0 text-xs text-faint transition group-open:rotate-90"
@@ -151,7 +164,7 @@ function SectionRow({
               htmlFor={`draft-${section.number}`}
               className="block text-xs font-medium text-ink"
             >
-              The Draft. Edit It Freely: What You Submit Is Yours.
+              Your Draft
             </label>
             <textarea
               id={`draft-${section.number}`}
@@ -184,12 +197,12 @@ function SectionRow({
           <form action={draftSectionWithAi}>
             <input type="hidden" name="projectId" value={projectId} />
             <input type="hidden" name="formSection" value={section.number} />
-            <button
-              type="submit"
+            <SubmitButton
+              pendingLabel="Drafting. This Can Take a Minute."
               className="rounded-md bg-forest px-3 py-2 text-xs font-medium text-white transition hover:bg-forest-dark"
             >
               {hasContent ? 'Draft This Section Again' : 'Draft This Section With AI'}
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
       </div>
@@ -197,15 +210,11 @@ function SectionRow({
   )
 }
 
-function StatusBadge({ status }: { status: DraftSection['status'] }) {
-  const styles: Record<DraftSection['status'], string> = {
-    from_record: 'bg-surface-2 text-muted',
-    ai_drafted: 'bg-forest text-white',
-    awaiting_drafting: 'bg-lime-soft text-ink',
-    routed: 'bg-surface-2 text-ink',
-    no_answers_yet: 'bg-alert-soft text-alert',
-  }
-
+/**
+ * Plain words, no coloured label. A drafted section is set in darker, heavier
+ * text because AI involvement has to be visible (guardrails 5 and 8).
+ */
+function StatusText({ status }: { status: DraftSection['status'] }) {
   const labels: Record<DraftSection['status'], string> = {
     from_record: 'From your details',
     ai_drafted: 'AI-assisted',
@@ -216,7 +225,9 @@ function StatusBadge({ status }: { status: DraftSection['status'] }) {
 
   return (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${styles[status]}`}
+      className={`shrink-0 text-xs leading-5 ${
+        status === 'ai_drafted' ? 'font-medium text-ink' : 'text-muted'
+      }`}
     >
       {labels[status]}
     </span>
